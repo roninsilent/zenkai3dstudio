@@ -17,7 +17,7 @@
         a Carpetes › Claude.
    ------------------------------------------------------------------ */
 
-const ORIGENS = ["https://roninsilent.github.io"];
+const ORIGENS = ["https://zenkai3dstudio.github.io", "https://roninsilent.github.io"];
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const COMPTE_PER_DEFECTE = "zenkai3dstudio@gmail.com";
 const MODEL_PER_DEFECTE = "claude-sonnet-5-5";
