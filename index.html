@@ -268,7 +268,12 @@ function arrenca(forcat){
     estat(forcat ? noms.length+" app"+(noms.length===1?"":"s")+" trobades al repositori." : "");
     if(forcat) setTimeout(function(){ estat(""); }, 3500);
   }).catch(function(e){
-    var base = (cau && cau.apps && cau.apps.length) ? cau.apps : Object.keys(CONEGUDES);
+    /* l'última llista que tenia, més les que conec: una app nova no ha de
+       quedar amagada només perquè GitHub ha dit que no aquesta estona */
+    var base = (cau && cau.apps && cau.apps.length) ? cau.apps.slice() : [];
+    Object.keys(CONEGUDES).forEach(function(k){
+      if(!base.some(function(n){ return n.toLowerCase()===k; })) base.push(k);
+    });
     pinta(base);
     var c=(e&&e.code)||"";
     if(c==="norepo"){
