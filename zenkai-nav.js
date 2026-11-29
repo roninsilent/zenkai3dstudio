@@ -16,6 +16,7 @@ var ZEINES = [
   ["pressupost.html",  "Pressupost",    "què costa"],
   ["impressions.html", "Impressions",   "registre"],
   ["collabs.html",     "Col·laboracions", "marques"],
+  ["editor.html",      "Editor de clips", "reels"],
   ["instagram.html",   "Estadístiques", "xarxes"]
 ];
 (function(){

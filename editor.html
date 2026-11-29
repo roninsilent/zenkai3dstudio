@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de clips</title>
+<meta name="description" content="Deixes el clip a la carpeta i en surt el Reel muntat sobre la teva pista">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Editor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F2F2F0">
+<link rel="apple-touch-icon" href="icona.png">
+<link rel="icon" href="icona.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="stylesheet" href="zenkai.css">
+<style>
+:root{
+  --paper:#F2F2F0; --surface:#FFFFFF; --ink:#191A1C; --ink-soft:#6B6D72;
+  --line:#D9D9D5; --line-strong:#B6B6B1; --alert:#C4362B; --good:#3F7D4C; --warn:#9A5B00;
+  --r:3px; --brand-blue:#3E96C2; --brand-orange:#E67324; --violet:#7A5AA6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131416; --surface:#1B1C1F; --ink:#EDEDEA; --ink-soft:#95979C;
+    --line:#2E3033; --line-strong:#45484C; --alert:#F0796B; --good:#6FBF7F; --warn:#E3A64A; --violet:#B59BDB;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131416; --surface:#1B1C1F; --ink:#EDEDEA; --ink-soft:#95979C;
+  --line:#2E3033; --line-strong:#45484C; --alert:#F0796B; --good:#6FBF7F; --warn:#E3A64A; --violet:#B59BDB;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink); font-family:"Archivo","Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.45; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 90px}
+button{font:inherit;color:inherit}
+a{color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 5px;border-radius:3px}
+
+header{padding:34px 0 18px}
+.brandbar{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.brandmark{width:30px;height:30px;border-radius:7px;display:block;object-fit:cover;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.brandname{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.brandname b{color:var(--brand-blue)}
+.brandname i{color:var(--brand-orange);font-style:normal}
+h1{font-size:clamp(26px,5.5vw,38px);font-weight:700;letter-spacing:-.026em;line-height:1.03;margin:0}
+h2{font-size:19px;font-weight:600;letter-spacing:-.015em;margin:0}
+.sub{color:var(--ink-soft);font-size:13.5px;margin:6px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;color:var(--ink-soft);font-size:13.5px;margin-top:16px}
+.stats b{color:var(--ink);font-weight:600;font-size:16px}
+.spacer{flex:1}
+.note{font-size:13px;color:var(--ink-soft)}
+.err{color:var(--alert)}
+
+nav.vistes{display:flex;gap:0;border-bottom:1px solid var(--line-strong);margin:22px 0 22px;overflow-x:auto}
+nav.vistes button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 14px 8px;margin-bottom:-1px;cursor:pointer;white-space:nowrap;color:var(--ink-soft);font-weight:500}
+nav.vistes button:hover{color:var(--ink)}
+nav.vistes button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+nav.vistes .ncount{font-weight:400;color:var(--ink-soft);margin-left:5px}
+
+.btn{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:8px 13px;cursor:pointer;font-weight:500;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:disabled:hover{border-color:var(--line-strong)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.accent{background:var(--brand-orange);color:#fff;border-color:var(--brand-orange)}
+.btn.petit{min-height:30px;padding:4px 10px;font-size:13px}
+.btn:focus-visible,nav.vistes button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.seg:focus-visible,.foto:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input[type=text],input[type=url],input[type=number],select,textarea{
+  font:inherit;font-size:14px;background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);
+  border-radius:var(--r);padding:8px 10px;width:100%
+}
+textarea{resize:vertical;line-height:1.45}
+input[type=range]{width:100%;accent-color:var(--brand-orange)}
+input[type=checkbox]{accent-color:var(--brand-orange);width:17px;height:17px;margin:0;flex:none}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-soft);font-weight:500}
+label.chk{display:flex;gap:9px;align-items:flex-start;font-size:14px;cursor:pointer}
+label.chk small{display:block;color:var(--ink-soft);font-size:12.5px;margin-top:2px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--surface)}
+.lbl{display:block;font-size:12px;color:var(--ink-soft);font-weight:500;margin-bottom:2px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+
+.badge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:20px;border:1px solid var(--line-strong);color:var(--ink-soft);white-space:nowrap}
+.t-timelapse{color:var(--brand-blue);border-color:var(--brand-blue);background:color-mix(in srgb,var(--brand-blue) 10%,transparent)}
+.t-postprocessat{color:var(--brand-orange);border-color:var(--brand-orange);background:color-mix(in srgb,var(--brand-orange) 10%,transparent)}
+.t-peca{color:var(--good);border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,transparent)}
+.t-collab{color:var(--violet);border-color:var(--violet);background:color-mix(in srgb,var(--violet) 10%,transparent)}
+
+.avis{border:1px solid var(--warn);color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);padding:10px 14px;border-radius:var(--r);font-size:13.5px;margin-bottom:18px}
+.avis.greu{border-color:var(--alert);color:var(--alert);background:color-mix(in srgb,var(--alert) 7%,transparent)}
+.empty-state{border:1px dashed var(--line-strong);padding:26px;text-align:center;color:var(--ink-soft);max-width:560px;margin:10px auto}
+.empty-state b{display:block;color:var(--ink);margin-bottom:6px;font-size:16px}
+
+/* ---------- carpetes ---------- */
+.carpetes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
+.carpetes .col{display:flex;flex-direction:column;gap:14px}
+.carpeta .ch{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.carpeta .ch b{font-weight:600;overflow-wrap:anywhere}
+.carpeta .note{margin:10px 0 0}
+.xips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.xip{border-radius:var(--r);padding:9px 11px;border:1px solid var(--line)}
+.xip .mono{font-size:12.5px;font-weight:500;display:block}
+.xip span{font-size:12.5px}
+.ajustos{display:flex;flex-direction:column;gap:16px}
+.ajustos hr{border:0;border-top:1px solid var(--line);margin:0}
+.ajustos .durades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vol{display:flex;align-items:center;gap:10px}
+.vol output{width:42px;text-align:right;font-size:14px}
+.tornar{background:none;border:0;padding:0;color:var(--ink-soft);text-decoration:underline;cursor:pointer;font-size:12.5px;text-align:left}
+
+/* ---------- cua ---------- */
+.cua-cap{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.cua-cap .botons{display:flex;gap:8px}
+.taula{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow-x:auto}
+table.cua{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+table.cua th{text-align:left;font-size:12px;font-weight:500;color:var(--ink-soft);padding:11px 14px;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+table.cua td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:middle}
+table.cua td.nom{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere;max-width:280px}
+table.cua td.nom small{display:block;font-family:"Archivo",sans-serif;color:var(--ink-soft);font-size:12px}
+table.cua tr.fet td{color:var(--ink-soft)}
+table.cua tr.actiu td{background:color-mix(in srgb,var(--brand-orange) 5%,transparent)}
+.barra{width:130px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.barra span{display:block;height:100%;background:var(--brand-orange);transition:width .2s}
+.estat-err{color:var(--alert);font-size:13px}
+.estat-avis{display:block;color:var(--warn);font-size:12px;margin-top:2px}
+.accions{display:flex;gap:6px;justify-content:flex-end}
+.amaga{margin-top:12px}
+
+/* ---------- revisió ---------- */
+.rev{display:grid;grid-template-columns:340px minmax(0,1fr);gap:32px;align-items:start}
+.rev-video{position:sticky;top:16px;display:flex;flex-direction:column;gap:10px}
+.pantalla{width:340px;aspect-ratio:9/16;background:#000;border-radius:12px;overflow:hidden;position:relative}
+.pantalla video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.pantalla .buit{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#D9D9D5;font-size:13.5px}
+.pantalla .buit .btn{color:var(--ink)}
+.rev-dades{display:flex;flex-direction:column;gap:18px;min-width:0}
+.rev-cap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rev-cap h2{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500;font-size:19px;overflow-wrap:anywhere}
+.rev-cap .nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.tl-cap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ticks{display:flex;justify-content:space-between;padding:0 1px;margin-bottom:4px;height:8px}
+.ticks span{width:1px;height:8px;background:var(--line-strong)}
+.ticks span.c{width:2px;background:var(--ink-soft)}
+.tl{display:flex;gap:3px;height:44px}
+.seg{border:0;border-radius:4px;cursor:pointer;min-width:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;padding:0;overflow:hidden}
+.seg.r{background:var(--brand-orange);color:#fff}
+.seg.g{background:color-mix(in srgb,var(--brand-orange) 70%,#000);color:#fff}
+.seg.a{background:color-mix(in srgb,var(--ink) 14%,var(--surface));color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:500}
+.seg.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.tl-temps{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);margin-top:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.llegenda{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;margin-top:12px}
+.llegenda span{display:flex;align-items:center;gap:7px}
+.llegenda i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.seg-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px}
+.tira{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:4px}
+.foto{flex:none;border:1px solid var(--line);border-radius:4px;background:none;padding:0;cursor:pointer;position:relative;overflow:hidden}
+.foto img{display:block;height:74px;width:auto}
+.foto span{position:absolute;left:3px;bottom:3px;font-size:10.5px;background:rgba(0,0,0,.65);color:#fff;padding:0 4px;border-radius:2px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.foto.g{border-color:var(--brand-orange);box-shadow:0 0 0 1px var(--brand-orange)}
+.rev-camps{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.rev-camps .esq{display:flex;flex-direction:column;gap:14px}
+.comptador{align-self:flex-end;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.comptador.massa{color:var(--alert)}
+.opcions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.req ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.req li{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:4px;font-size:14px}
+.req li.no{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn);font-weight:500}
+.req li small{display:block;font-weight:400;color:var(--ink-soft);font-size:12.5px}
+.req svg{flex:none;margin-top:1px}
+.rev-accions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding-top:4px}
+.rev-accions .note{margin-right:auto}
+.carregant{display:inline-flex;align-items:center;gap:8px}
+.carregant:before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.carregant:before{animation:none}.barra span{transition:none}}
+
+/* ---------- porta i compte (com a les altres eines) ---------- */
+.gate{position:fixed;inset:0;background:var(--paper);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
+.gate[hidden]{display:none}
+.gate-card{max-width:360px;width:100%;text-align:center}
+.gate-card img{width:64px;height:64px;border-radius:15px;margin-bottom:18px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.gate-card h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px}
+.gate-card p{color:var(--ink-soft);font-size:14px;line-height:1.5;margin:0 0 20px}
+.gate-card input{margin-bottom:10px}
+.gate-card .btn{width:100%;padding:11px;font-size:14.5px}
+.gate-link{margin-top:16px;font-size:12.5px;color:var(--ink-soft);text-decoration:underline;background:none;border:0;cursor:pointer;padding:4px}
+.gate-status{margin-top:12px;font-size:12.5px;color:var(--ink-soft)}
+.acctbar{display:flex;align-items:center;gap:8px;margin-top:12px}
+.acctbar .note{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctbar img{width:22px;height:22px;border-radius:50%;flex:none}
+.acctbar .btn{padding:4px 10px;font-size:12px;flex:none;white-space:nowrap;min-height:0}
+.backlink{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;
+  text-decoration:none;color:var(--ink-soft);border:1px solid var(--line-strong);
+  border-radius:20px;padding:4px 12px;font-size:12px;font-weight:500;white-space:nowrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:40;background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:var(--r);font-size:13.5px;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+
+@media(max-width:980px){
+  .rev{grid-template-columns:1fr}
+  .rev-video{position:static;align-items:center}
+  .rev-camps{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  .carpetes{grid-template-columns:1fr}
+  .xips{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .wrap{padding:0 14px 80px}
+  header{padding:22px 0 12px}
+  .pantalla{width:min(340px,100%)}
+  .opcions{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <img src="icona.png" alt="Zenkai3D Studio">
+    <div id="gate-setup">
+      <h2>Un pas, un cop</h2>
+      <p>Enganxa el Client ID que t'ha donat Google Cloud. Només cal fer-ho una vegada i val per a totes les eines.</p>
+      <input type="text" id="gate-cid" placeholder="xxxxx.apps.googleusercontent.com">
+      <button class="btn primary" id="gate-cid-save">Desa i continua</button>
+      <button type="button" class="gate-link" id="gate-skip">Fes-la servir només en aquest dispositiu, sense Google</button>
+    </div>
+    <div id="gate-login" hidden>
+      <h2>Editor de clips</h2>
+      <p>Entra amb Google per desar les receptes dels muntatges al Drive i perquè Claude pugui mirar els clips. Els vídeos es queden al Mac.</p>
+      <button class="btn primary" id="gate-signin">Continua amb Google</button>
+      <button type="button" class="gate-link" id="gate-skip2">Fes-la servir només en aquest dispositiu</button>
+      <button type="button" class="gate-link" id="gate-reconfig">Canvia el Client ID</button>
+      <p class="gate-status" id="gate-status"></p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header>
+  <div class="brandbar">
+    <img class="brandmark" src="icona.png" alt="Zenkai3D Studio">
+    <span class="brandname"><b>ZENKAI</b><i>3D STUDIO</i></span>
+    <a class="backlink" href="index.html" title="Torna al menú">&lsaquo; Menú</a>
+  </div>
+  <div class="acctbar" id="acctbar" hidden>
+    <img id="acct-pic" alt="">
+    <span class="note" id="acct-email"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="acct-signout">Tanca sessió</button>
+  </div>
+  <h1>Editor de clips</h1>
+  <p class="sub">Deixes el clip a la carpeta i en surt el Reel muntat sobre la teva pista. El vídeo no surt del Mac.</p>
+  <div class="stats">
+    <span><b id="s-revisar">0</b> per revisar</span>
+    <span><b id="s-espera">0</b> en espera</span>
+    <span><b id="s-desats">0</b> desats en 7 dies</span>
+  </div>
+</header>
+
+<nav class="vistes" role="tablist" aria-label="Pantalles">
+  <button role="tab" id="t-carpetes" aria-selected="true" data-v="carpetes">Carpetes</button>
+  <button role="tab" id="t-cua" aria-selected="false" data-v="cua">Cua<span class="ncount" id="n-cua"></span></button>
+  <button role="tab" id="t-revisio" aria-selected="false" data-v="revisio">Revisió<span class="ncount" id="n-rev"></span></button>
+</nav>
+
+<div id="avisos"></div>
+
+<!-- ============ CARPETES ============ -->
+<section id="v-carpetes" role="tabpanel" aria-labelledby="t-carpetes">
+  <div class="carpetes">
+    <div class="col">
+      <div class="card carpeta">
+        <div class="ch">
+          <div><span class="lbl">Clips en brut</span><b id="c-clips-nom">Encara no n'has triat cap</b></div>
+          <button class="btn" id="b-clips">Tria la carpeta</button>
+        </div>
+        <div class="xips" id="xips"></div>
+        <p class="note">Una subcarpeta per tipus: <code>timelapse</code>, <code>postprocessat</code>, <code>peca-acabada</code> i <code>colaboracions</code>. Dins de <code>colaboracions</code>, una per marca. Els clips que deixis solts, els classifica Claude.</p>
+      </div>
+      <div class="card carpeta">
+        <div class="ch">
+          <div><span class="lbl">Pistes d'àudio</span><b id="c-pistes-nom">Encara no n'has triat cap</b></div>
+          <button class="btn" id="b-pistes">Tria la carpeta</button>
+        </div>
+        <p class="note" id="c-pistes-det">MP3, WAV o M4A. L'editor en troba el tempo i talla sobre els cops.</p>
+      </div>
+      <div class="card carpeta">
+        <div class="ch">
+          <div><span class="lbl">Sortida</span><b id="c-sortida-nom">Encara no n'has triat cap</b></div>
+          <button class="btn" id="b-sortida">Tria la carpeta</button>
+        </div>
+        <p class="note" id="c-sortida-det">MP4 H.264 · 1080×1920 · 30 fps, amb el copy en un .txt al costat. Les propostes per revisar van a la subcarpeta <code>propostes</code>.</p>
+      </div>
+      <input type="file" id="in-clips" webkitdirectory multiple hidden>
+      <input type="file" id="in-pistes" webkitdirectory multiple hidden>
+    </div>
+
+    <aside class="card ajustos" aria-label="Ajustos">
+      <div><h2>Ajustos</h2><p class="note" style="margin:4px 0 0">Valen per als clips nous. Cada Reel es pot retocar a la revisió.</p></div>
+      <div>
+        <label class="lbl" for="a-volum">So original sota la pista</label>
+        <div class="vol"><input type="range" id="a-volum" min="0" max="60" step="5"><output id="a-volum-o" for="a-volum"></output></div>
+        <p class="note" style="margin:4px 0 0">Sona als trossos a velocitat real. Als accelerats, silenci.</p>
+      </div>
+      <hr>
+      <div>
+        <span class="lbl">Durada del Reel (segons)</span>
+        <div class="durades">
+          <label class="f">Timelapse<input type="number" min="6" max="90" id="a-d-timelapse"></label>
+          <label class="f">Postprocessat<input type="number" min="6" max="90" id="a-d-postprocessat"></label>
+          <label class="f">Peça acabada<input type="number" min="6" max="90" id="a-d-peca"></label>
+          <label class="f">Col·laboració<input type="number" min="6" max="90" id="a-d-collab"></label>
+        </div>
+        <p class="note" style="margin:4px 0 0">S'arrodoneix a compassos sencers de la pista.</p>
+      </div>
+      <label class="f">Clips apaïsats
+        <select id="a-enq">
+          <option value="retall">Retalla en vertical on hi ha moviment</option>
+          <option value="encaixa">Sencer, amb fons borrós</option>
+        </select>
+      </label>
+      <hr>
+      <label class="f">Llengua del text i del copy
+        <select id="a-idioma">
+          <option value="auto">La dels meus últims reels</option>
+          <option value="ca">Català</option>
+          <option value="es">Castellà</option>
+          <option value="en">Anglès</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" id="a-collabs">
+        <span>Llegir els requisits del tracker de col·laboracions<small>Entregables pendents, hashtags i mencions de cada marca.</small></span>
+      </label>
+      <hr>
+      <div>
+        <label class="f">Claude: adreça del Worker<input type="url" id="a-worker" placeholder="https://editor-claude.….workers.dev" autocomplete="off" spellcheck="false"></label>
+        <p class="note" style="margin:6px 0 0" id="a-claude-estat">Sense Worker, l'editor tria els trossos pel moviment i el so, i el text el poses tu.</p>
+      </div>
+      <label class="f">Model<input type="text" id="a-model" autocomplete="off" spellcheck="false"></label>
+      <button class="btn accent" id="b-processa">Processa els clips</button>
+      <button type="button" class="tornar" id="b-recupera" hidden></button>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ CUA ============ -->
+<section id="v-cua" role="tabpanel" aria-labelledby="t-cua" hidden>
+  <div class="cua-cap">
+    <div><h2>Cua</h2><p class="note" id="cua-resum" style="margin:4px 0 0"></p></div>
+    <div class="botons">
+      <button class="btn" id="b-atura" disabled>Atura</button>
+      <button class="btn accent" id="b-processa2">Processa</button>
+    </div>
+  </div>
+  <div class="taula" id="cua-taula">
+    <table class="cua">
+      <thead><tr><th scope="col">Fitxer</th><th scope="col">Tipus</th><th scope="col">Brut → Reel</th><th scope="col">Estat</th><th scope="col">Progrés</th><th scope="col"><span class="note">Acció</span></th></tr></thead>
+      <tbody id="cua-files"></tbody>
+    </table>
+  </div>
+  <div class="empty-state" id="cua-buida" hidden><b>La cua és buida</b>Tria la carpeta de clips a Carpetes. Cada clip nou hi apareix sol.</div>
+  <label class="chk amaga"><input type="checkbox" id="amaga-fets" checked><span>Amaga els que ja has desat</span></label>
+</section>
+
+<!-- ============ REVISIÓ ============ -->
+<section id="v-revisio" role="tabpanel" aria-labelledby="t-revisio" hidden>
+  <div class="empty-state" id="rev-res"><b>No hi ha res per revisar</b>Quan la cua acabi de muntar un clip, apareixerà aquí.</div>
+  <div class="rev" id="rev" hidden>
+    <div class="rev-video">
+      <div class="pantalla">
+        <video id="rev-v" controls playsinline loop preload="metadata"></video>
+        <div class="buit" id="rev-buit" hidden></div>
+      </div>
+      <p class="note" id="rev-vnota" style="margin:0;text-align:center"></p>
+    </div>
+
+    <div class="rev-dades">
+      <div class="rev-cap">
+        <h2 id="rev-nom"></h2>
+        <span class="badge" id="rev-tipus-b"></span>
+        <div class="nav">
+          <span class="note" id="rev-pos"></span>
+          <button class="btn petit" id="rev-ant" aria-label="Proposta anterior">‹</button>
+          <button class="btn petit" id="rev-seg" aria-label="Proposta següent">›</button>
+        </div>
+      </div>
+      <p class="note" id="rev-meta" style="margin:-10px 0 0"></p>
+      <div class="avis" id="rev-avis" hidden></div>
+
+      <div class="card">
+        <div class="tl-cap"><b>Muntatge</b><span class="note" id="rev-ritme"></span></div>
+        <div class="ticks" id="rev-ticks" aria-hidden="true"></div>
+        <div class="tl" id="rev-tl"></div>
+        <div class="tl-temps" id="rev-temps"></div>
+        <div class="llegenda">
+          <span><i style="background:color-mix(in srgb,var(--brand-orange) 70%,#000)"></i>Ganxo</span>
+          <span><i style="background:var(--brand-orange)"></i>Temps real · so original</span>
+          <span><i style="background:color-mix(in srgb,var(--ink) 14%,var(--surface));border:1px solid var(--line-strong)"></i>Accelerat · so original en silenci</span>
+        </div>
+        <div class="seg-info" id="rev-seginfo" hidden></div>
+        <div class="tira" id="rev-tira"></div>
+        <p class="note" id="rev-tira-nota" style="margin:6px 0 0">Toca un fotograma per obrir el Reel amb aquell moment.</p>
+      </div>
+
+      <div class="rev-camps">
+        <div class="esq">
+          <label class="f">Text en pantalla<input type="text" id="rev-text" maxlength="80"></label>
+          <label class="f">Primera línia del copy · títol del Short<input type="text" id="rev-titol"><span class="comptador" id="rev-titol-n"></span></label>
+          <label class="f">Resta del copy<textarea id="rev-cos" rows="4"></textarea></label>
+          <label class="f">Hashtags<input type="text" id="rev-hash" spellcheck="false"></label>
+          <div class="opcions">
+            <label class="f">Pista<select id="rev-pista"></select></label>
+            <label class="f">Durada<select id="rev-durada"></select></label>
+            <label class="f">Tipus<select id="rev-tipus">
+              <option value="timelapse">Timelapse</option>
+              <option value="postprocessat">Postprocessat</option>
+              <option value="peca">Peça acabada</option>
+              <option value="collab">Col·laboració</option>
+            </select></label>
+            <label class="f">Enquadrament<select id="rev-enq">
+              <option value="retall">Retall vertical</option>
+              <option value="encaixa">Sencer, fons borrós</option>
+            </select></label>
+          </div>
+          <div>
+            <label class="lbl" for="rev-volum">So original sota la pista</label>
+            <div class="vol"><input type="range" id="rev-volum" min="0" max="60" step="5"><output id="rev-volum-o" for="rev-volum"></output></div>
+          </div>
+        </div>
+        <div class="card req" id="rev-req">
+          <label class="f">Col·laboració<select id="rev-collab"></select></label>
+          <ul id="rev-req-llista"></ul>
+          <p class="note" id="rev-req-nota" style="margin:8px 0 0"></p>
+        </div>
+      </div>
+
+      <div class="rev-accions">
+        <span class="note" id="rev-estat"></span>
+        <button class="btn" id="rev-claude">Torna a preguntar a Claude</button>
+        <button class="btn" id="rev-refer">Refer amb altres moments</button>
+        <button class="btn" id="rev-remunta">Torna a muntar</button>
+        <button class="btn accent" id="rev-aprova">Aprova i desa</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------
+   editor.html — l'editor automàtic de clips.
+
+   Tres pantalles: Carpetes (d'on llegeix i on escriu), Cua (què està
+   fent) i Revisió (la proposta, per aprovar-la o retocar-la).
+
+   El que pesa (analitzar, muntar) és a editor-motor.js, que es carrega
+   només quan cal. Al Drive, a zenkai3d-editor.json, hi va la recepta de
+   cada muntatge: quins trossos, quina pista, el text i el copy. Els
+   vídeos no hi van mai.
+   ------------------------------------------------------------------ */
+
+var LS_KEY = "zenkai_editor_v1";
+var TIPUS = {
+  timelapse:     { n: "Timelapse",     curt: "timelapse" },
+  postprocessat: { n: "Postprocessat", curt: "postprocessat" },
+  peca:          { n: "Peça acabada",  curt: "peca" },
+  collab:        { n: "Col·laboració", curt: "collab" }
+};
+var ESTATS = {
+  nou: "En espera", analitzant: "Analitzant el clip", claude: "Claude mira els fotogrames",
+  muntant: "Muntant sobre la pista", proposta: "A punt per revisar", aprovat: "Desat", error: "No ha anat bé"
+};
+var TRANSITORIS = { analitzant: 1, claude: 1, muntant: 1 };
+var COLLAB_ACTIVES = ["acceptada", "producte", "rebut", "produccio", "revisio"];
+var DURADES = [8, 10, 12, 14, 15, 18, 20, 22, 25, 30, 40, 50, 60];
+var AJ_DEF = {
+  volum: 0.2,
+  durades: { timelapse: 12, postprocessat: 22, peca: 14, collab: 20 },
+  enquadrament: "retall",
+  idioma: "auto",
+  collabs: true,
+  worker: "",
+  model: "claude-sonnet-5-5"
+};
+
+var receptes = [], esborrades = {}, ajustos = JSON.parse(JSON.stringify(AJ_DEF));
+var clips = {};        /* uid -> {file, ruta, tipus, marca} */
+var pistes = [];       /* [{nom, file}] */
+var H = { clips: null, pistes: null, sortida: null };
+var permisos = { clips: "", pistes: "", sortida: "" };
+var memo = {};         /* uid -> {analisi, blob, url} — només en memòria */
+var pistesCau = [];    /* [{nom, p: Promise<{buf, info}>}] — les dues últimes */
+var collabs = [], exemples = null;
+var sup = null, motorP = null;
+var vista = "carpetes", obert = null, segSel = -1;
+var cua = { actiu: false, atura: false, corrent: null, progres: {} };
+var fil = Promise.resolve();
+var collabsP = Promise.resolve();
+var arrencat = false;
+
+function $(id) { return document.getElementById(id); }
+function esc(t) {
+  return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { t.hidden = true; }, 3400);
+}
+function ara() { return new Date().toISOString(); }
+function avuiISO() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function seg(s) {
+  if (s == null || !isFinite(s)) return "—";
+  s = Math.round(s);
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+function norm(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "");
+}
+function motor() {
+  if (!motorP) motorP = import("./editor-motor.js");
+  return motorP;
+}
+
+/* ---------------- desar ---------------- */
+function serialitza(r) {
+  var o = {};
+  for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) o[k] = r[k];
+  if (TRANSITORIS[o.estat]) { o.estat = o.segments ? "proposta" : "nou"; if (o.segments) o.brut = true; }
+  return o;
+}
+function desaLocal() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      receptes: receptes.map(serialitza), ajustos: ajustos, esborrades: Object.keys(esborrades)
+    }));
+  } catch (e) {}
+}
+function carregaLocal() {
+  try {
+    var d = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (!d) return;
+    if (Array.isArray(d.receptes)) receptes = d.receptes.filter(function (r) { return r && r.uid; });
+    if (d.ajustos) fusionaAjustos(d.ajustos);
+    if (Array.isArray(d.esborrades)) d.esborrades.forEach(function (u) { esborrades[u] = 1; });
+  } catch (e) {}
+  receptes.forEach(function (r) { if (TRANSITORIS[r.estat]) { r.estat = r.segments ? "proposta" : "nou"; if (r.segments) r.brut = true; } });
+}
+function fusionaAjustos(a) {
+  var nou = JSON.parse(JSON.stringify(AJ_DEF));
+  zdeepMergeSegur(nou, a);
+  ajustos = nou;
+}
+function zdeepMergeSegur(base, extra) {
+  for (var k in extra) {
+    if (!Object.prototype.hasOwnProperty.call(base, k)) continue;
+    if (extra[k] && typeof extra[k] === "object" && !Array.isArray(extra[k]) && base[k] && typeof base[k] === "object") zdeepMergeSegur(base[k], extra[k]);
+    else if (typeof extra[k] === typeof base[k]) base[k] = extra[k];
+  }
+}
+var desaT = null;
+function desa(arraDrive) {
+  desaLocal();
+  if (typeof scheduleDriveSave === "function") {
+    clearTimeout(desaT);
+    if (arraDrive) scheduleDriveSave();
+    else desaT = setTimeout(function () { scheduleDriveSave(); }, 1500);
+  }
+}
+/* les receptes del Drive: les que no tinc, i les que hi són més noves */
+function fusiona(remotes) {
+  if (!Array.isArray(remotes)) return 0;
+  var canvis = 0, per = {};
+  receptes.forEach(function (r) { per[r.uid] = r; });
+  remotes.forEach(function (x) {
+    if (!x || !x.uid || esborrades[x.uid]) return;
+    var r = per[x.uid];
+    if (!r) { receptes.push(x); per[x.uid] = x; canvis++; return; }
+    if (TRANSITORIS[r.estat] || cua.corrent === r.uid) return;
+    if ((x.actualitzat || "") > (r.actualitzat || "")) {
+      for (var k in x) r[k] = x[k];
+      canvis++;
+    }
+  });
+  return canvis;
+}
+function totaDesada(r) { r.actualitzat = ara(); }
+
+/* ---------------- carpetes: File System Access i IndexedDB ---------------- */
+function idb() {
+  return new Promise(function (ok, ko) {
+    var q = indexedDB.open("zenkai-editor", 1);
+    q.onupgradeneeded = function () { q.result.createObjectStore("h"); };
+    q.onsuccess = function () { ok(q.result); };
+    q.onerror = function () { ko(q.error); };
+  });
+}
+function hDesa(k, v) {
+  return idb().then(function (db) {
+    return new Promise(function (ok, ko) {
+      var tx = db.transaction("h", "readwrite");
+      tx.objectStore("h").put(v, k);
+      tx.oncomplete = ok; tx.onerror = function () { ko(tx.error); };
+    });
+  });
+}
+function hLlegeix(k) {
+  return idb().then(function (db) {
+    return new Promise(function (ok) {
+      var q = db.transaction("h").objectStore("h").get(k);
+      q.onsuccess = function () { ok(q.result || null); };
+      q.onerror = function () { ok(null); };
+    });
+  }).catch(function () { return null; });
+}
+function mode(qui) { return qui === "sortida" ? "readwrite" : "read"; }
+
+async function triaCarpeta(qui) {
+  if (typeof window.showDirectoryPicker !== "function") {
+    if (qui === "sortida") { toast("Aquest navegador no pot escriure en carpetes: els Reels es baixaran a Baixades."); return; }
+    $("in-" + qui).click();
+    return;
+  }
+  try {
+    var h = await window.showDirectoryPicker({ id: "zenkai-" + qui, mode: mode(qui) });
+    H[qui] = h; permisos[qui] = "granted";
+    try { await hDesa(qui, h); } catch (e) {}
+    await carrega(qui);
+  } catch (e) {
+    if (e && e.name !== "AbortError") toast("No he pogut obrir la carpeta: " + e.message);
+  }
+  pintaTot();
+}
+async function reactiva(qui) {
+  try {
+    var p = await H[qui].requestPermission({ mode: mode(qui) });
+    permisos[qui] = p;
+    if (p === "granted") await carrega(qui);
+  } catch (e) { toast("No m'ha deixat: " + e.message); }
+  pintaTot();
+}
+async function recupera() {
+  for (var qui of ["clips", "pistes", "sortida"]) {
+    var h = await hLlegeix(qui);
+    if (!h) continue;
+    H[qui] = h;
+    try {
+      permisos[qui] = await h.queryPermission({ mode: mode(qui) });
+      if (permisos[qui] === "granted") await carrega(qui);
+    } catch (e) { permisos[qui] = ""; }
+  }
+}
+function botoCarpeta(qui) {
+  var b = $("b-" + qui);
+  if (H[qui] && permisos[qui] !== "granted") { b.textContent = "Torna a donar accés"; b.onclick = function () { reactiva(qui); }; }
+  else {
+    var te = H[qui] || (qui === "clips" ? Object.keys(clips).length : qui === "pistes" ? pistes.length : 0);
+    b.textContent = te ? "Canvia" : "Tria la carpeta";
+    b.onclick = function () { triaCarpeta(qui); };
+  }
+}
+
+var VIDEO = /\.(mov|mp4|m4v)$/i, AUDIO = /\.(mp3|wav|m4a|aac|aif|aiff|flac|ogg)$/i;
+async function llista(dir, ruta, prof, out, re) {
+  for await (var e of dir.entries()) {
+    var nom = e[0], h = e[1];
+    if (nom.charAt(0) === ".") continue;
+    var r = ruta ? ruta + "/" + nom : nom;
+    if (h.kind === "file" && re.test(nom)) out.push({ ruta: r, h: h });
+    else if (h.kind === "directory" && prof < 3 && norm(nom) !== "propostes") await llista(h, r, prof + 1, out, re);
+  }
+}
+async function carrega(qui) {
+  if (qui === "clips") {
+    var out = [];
+    await llista(H.clips, "", 0, out, VIDEO);
+    var fitxers = [];
+    for (var x of out) {
+      try { fitxers.push({ ruta: x.ruta, file: await x.h.getFile() }); } catch (e) {}
+    }
+    registraClips(fitxers);
+  } else if (qui === "pistes") {
+    var op = [];
+    await llista(H.pistes, "", 0, op, AUDIO);
+    var ps = [];
+    for (var y of op) { try { ps.push({ nom: y.ruta, file: await y.h.getFile() }); } catch (e) {} }
+    pistes = ps.sort(function (a, b) { return a.nom.localeCompare(b.nom, "ca"); });
+  }
+}
+/* el selector clàssic, per als navegadors sense showDirectoryPicker */
+function deInput(input, qui) {
+  var fs = Array.prototype.slice.call(input.files || []);
+  var re = qui === "clips" ? VIDEO : AUDIO;
+  var llista2 = fs.filter(function (f) { return re.test(f.name) && f.name.charAt(0) !== "."; }).map(function (f) {
+    var r = (f.webkitRelativePath || f.name).split("/");
+    if (r.length > 1) r.shift();
+    return { ruta: r.join("/"), file: f };
+  });
+  if (qui === "clips") registraClips(llista2);
+  else pistes = llista2.map(function (x) { return { nom: x.ruta, file: x.file }; });
+  input.value = "";
+  pintaTot();
+}
+
+function hash(s) {
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+function tipusDe(seg) {
+  var n = norm(seg);
+  if (/timelapse|impressio/.test(n)) return "timelapse";
+  if (/post|llim|pint|munta/.test(n)) return "postprocessat";
+  if (/peca|acabad|reveal|detall/.test(n)) return "peca";
+  if (/colab|collab|unbox|marca/.test(n)) return "collab";
+  return null;
+}
+function llegeixRuta(ruta) {
+  var parts = ruta.split("/"); parts.pop();
+  var tipus = null, marca = "";
+  for (var i = 0; i < parts.length; i++) {
+    var t = tipusDe(parts[i]);
+    if (t && !tipus) { tipus = t; if (t === "collab" && parts[i + 1]) marca = parts[i + 1]; }
+  }
+  return { tipus: tipus, marca: marca };
+}
+function registraClips(fitxers) {
+  clips = {};
+  var per = {};
+  receptes.forEach(function (r) { per[r.uid] = r; });
+  fitxers.forEach(function (x) {
+    var uid = "c" + hash(x.ruta + "|" + x.file.size + "|" + x.file.lastModified) + x.file.size.toString(36);
+    var info = llegeixRuta(x.ruta);
+    clips[uid] = { file: x.file, ruta: x.ruta, tipus: info.tipus, marca: info.marca };
+    if (per[uid] || esborrades[uid]) return;
+    var r = {
+      uid: uid, clip: x.ruta, nom: x.file.name, mida: x.file.size,
+      tipusCarpeta: info.tipus, tipus: info.tipus, marca: info.marca,
+      estat: "nou", creat: ara(), actualitzat: ara()
+    };
+    receptes.push(r); per[uid] = r;
+  });
+  desa();
+}
+
+/* ---------------- pistes ---------------- */
+function triaPista() {
+  if (!pistes.length) return null;
+  var us = {};
+  receptes.forEach(function (r) { if (r.pista) us[r.pista] = (us[r.pista] || 0) + 1; });
+  var millor = pistes[0].nom, m = Infinity;
+  pistes.forEach(function (p) { var u = us[p.nom] || 0; if (u < m) { m = u; millor = p.nom; } });
+  return millor;
+}
+function pistaDe(nom) {
+  var p = pistes.filter(function (x) { return x.nom === nom; })[0];
+  if (!p) return Promise.resolve(null);
+  var c = pistesCau.filter(function (x) { return x.nom === nom && x.mida === p.file.size; })[0];
+  if (c) return c.p;
+  var pr = motor().then(function (M) {
+    return M.decodificaPista(p.file).then(function (buf) { return { buf: buf, info: M.analitzaPista(buf) }; });
+  });
+  pistesCau.unshift({ nom: nom, mida: p.file.size, p: pr });
+  pistesCau = pistesCau.slice(0, 2);   /* un tema de tres minuts ocupa uns 70 MB descodificat */
+  pr.catch(function () { pistesCau = pistesCau.filter(function (x) { return x.p !== pr; }); });
+  return pr;
+}
+
+/* ---------------- col·laboracions i copys d'exemple ---------------- */
+function collabsActives() {
+  return collabs.filter(function (c) { return c && COLLAB_ACTIVES.indexOf(c.estat) >= 0; });
+}
+function collabPerMarca(marca) {
+  var n = norm(marca);
+  if (!n) return null;
+  return collabsActives().filter(function (c) {
+    var m = norm(c.marca);
+    return m && (m.indexOf(n) >= 0 || n.indexOf(m) >= 0);
+  })[0] || null;
+}
+function collabPerUid(uid) { return collabs.filter(function (c) { return c.uid === uid; })[0] || null; }
+function etiquetesDe(c) {
+  if (!c) return [];
+  var t = [c.notes || ""].concat((c.entregables || []).map(function (e) { return e.text || ""; })).join(" ");
+  var vist = {}, out = [];
+  (t.match(/[#@][\p{L}\p{N}_.]+/gu) || []).forEach(function (x) {
+    x = x.replace(/\.+$/, "");
+    if (x.length < 3 || vist[x.toLowerCase()]) return;
+    vist[x.toLowerCase()] = 1; out.push(x);
+  });
+  return out;
+}
+function requisitsDe(c) {
+  if (!c) return [];
+  return (c.entregables || []).filter(function (e) { return e && !e.fet && e.text; })
+    .map(function (e) { return { id: String(e.id || hash(e.text)), text: e.text, estat: "no_se", nota: "" }; });
+}
+function carregaCollabs() {
+  try {
+    var l = JSON.parse(localStorage.getItem("collabs-v1") || "null");
+    if (Array.isArray(l)) collabs = l;
+  } catch (e) {}
+  if (typeof gToken === "undefined" || !gToken || typeof driveLlegeixDe !== "function") return Promise.resolve();
+  return driveLlegeixDe("zenkai3d-collaboracions.json").then(function (d) {
+    if (d && Array.isArray(d.collabs) && d.collabs.length) collabs = d.collabs;
+  }).catch(function () {});
+}
+function carregaExemples() {
+  if (exemples) return Promise.resolve(exemples);
+  function treu(raw) {
+    var r = raw && raw.reels;
+    if (!r || !r.camps || !r.files) return [];
+    var files = r.files.map(function (f) { var o = {}; r.camps.forEach(function (c, i) { o[c] = f[i]; }); return o; });
+    var text = function (o) { return String(o.caption || o.text || o.titol || "").trim(); };
+    files = files.filter(function (o) { return text(o).length > 8; });
+    var recents = files.slice().sort(function (a, b) { return String(b.data || "") + (b.hora || "") > String(a.data || "") + (a.hora || "") ? 1 : -1; }).slice(0, 5);
+    var bons = files.slice().sort(function (a, b) { return (+b.visualitzacions || 0) - (+a.visualitzacions || 0); }).slice(0, 3);
+    var vist = {}, out = [];
+    recents.concat(bons).forEach(function (o) { var t = text(o).slice(0, 220); if (!vist[t]) { vist[t] = 1; out.push(t); } });
+    return out;
+  }
+  var p;
+  if (typeof gToken !== "undefined" && gToken && typeof driveLlegeixDe === "function") {
+    p = driveLlegeixDe("zenkai3d-instagram.json").then(treu).catch(function () { return []; });
+  } else {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem("zenkai_ig_cache_v1") || "null"); } catch (e) {}
+    p = Promise.resolve(treu(raw && (raw.data || raw.raw || raw)));
+  }
+  return p.then(function (e) { exemples = e; return e; });
+}
+function instruccioLlengua() {
+  if (ajustos.idioma === "ca") return "Escriu el text de pantalla i el copy en català normatiu, sense castellanismes.";
+  if (ajustos.idioma === "es") return "Escriu el text de pantalla i el copy en castellà.";
+  if (ajustos.idioma === "en") return "Escriu el text de pantalla i el copy en anglès.";
+  if (exemples && exemples.length) return "Escriu el text de pantalla i el copy en la mateixa llengua i amb el mateix to que els copys recents del compte.";
+  return "Escriu el text de pantalla i el copy en català normatiu, sense castellanismes.";
+}
+
+/* ---------------- la feina ---------------- */
+function enCua(fn) {
+  var p = fil.then(fn);
+  fil = p.catch(function () {});
+  return p;
+}
+function posaEstat(r, estat) {
+  r.estat = estat;
+  if (estat !== "error") r.error = "";
+  pintaFila(r);
+  if (obert === r.uid) pintaRevisioEstat();
+  pintaStats();
+}
+var progT = 0;
+function progres(r, p, txt) {
+  cua.progres[r.uid] = { p: p, txt: txt || "" };
+  var t = performance.now();
+  if (t - progT < 120 && p < 1) return;
+  progT = t;
+  var f = document.querySelector('#cua-files tr[data-uid="' + r.uid + '"]');
+  if (f) {
+    var b = f.querySelector(".barra span"); if (b) b.style.width = Math.round(p * 100) + "%";
+    var e = f.querySelector(".estat-txt"); if (e && txt) e.textContent = txt;
+  }
+  if (obert === r.uid) pintaRevisioEstat();
+}
+
+function contextClaude(r) {
+  var ctx = { nom: r.nom, tipus: r.tipusCarpeta || null, objectiu: r.objectiu || ajustos.durades[r.tipus || "postprocessat"],
+              idioma: instruccioLlengua(), exemples: ajustos.idioma === "auto" ? (exemples || []) : [] };
+  var c = r.collab ? collabPerUid(r.collab) : null;
+  if (c) ctx.collab = { marca: c.marca, requisits: requisitsDe(c), etiquetes: etiquetesDe(c), notes: c.notes || "" };
+  return ctx;
+}
+function aplicaClaude(r, h) {
+  r.claude = {
+    tipus: h.tipus || null,
+    ganxo: h.ganxo && isFinite(+h.ganxo.segon) ? { segon: +h.ganxo.segon, motiu: String(h.ganxo.motiu || "") } : null,
+    moments: (h.moments || []).filter(function (m) { return m && isFinite(+m.segon); })
+      .slice(0, 8).map(function (m) { return { segon: +m.segon, pes: +m.pes || 0, nota: String(m.nota || "") }; })
+  };
+  if (h.text_pantalla) r.text = String(h.text_pantalla).trim();
+  if (h.titol) r.titol = String(h.titol).trim();
+  if (h.cos) r.cos = String(h.cos).trim();
+  if (Array.isArray(h.hashtags)) r.hashtags = h.hashtags.map(function (x) { x = String(x).trim(); return x && x.charAt(0) !== "#" && x.charAt(0) !== "@" ? "#" + x.replace(/\s+/g, "") : x; }).filter(Boolean);
+  if (Array.isArray(h.requisits) && Array.isArray(r.requisits)) {
+    h.requisits.forEach(function (q) {
+      var m = r.requisits.filter(function (x) { return x.id === String(q.id); })[0];
+      if (m) { m.estat = q.estat; m.nota = q.nota || ""; }
+    });
+  }
+  posaEtiquetes(r);
+}
+/* les etiquetes que demana la marca hi han de ser, ho digui Claude o no */
+function posaEtiquetes(r) {
+  var c = r.collab ? collabPerUid(r.collab) : null;
+  var et = etiquetesDe(c);
+  if (!et.length) return;
+  r.hashtags = r.hashtags || [];
+  var tot = (r.titol || "") + " " + (r.cos || "") + " " + r.hashtags.join(" ");
+  et.forEach(function (e) { if (tot.toLowerCase().indexOf(e.toLowerCase()) < 0) r.hashtags.push(e); });
+}
+
+async function planeja(r, A, pi) {
+  var M = await motor();
+  var obj = r.objectiu || ajustos.durades[r.tipus] || 15;
+  var info = pi ? pi.info : null;
+  var ganxo = r.ganxoManual != null ? { segon: r.ganxoManual } : (r.claude && r.claude.ganxo);
+  var pla = M.planifica({
+    analisi: A, tipus: r.tipus, objectiu: obj, pista: info,
+    ganxo: ganxo, moments: r.claude ? r.claude.moments : [],
+    variant: r.variant || 0, evita: r.evita || []
+  });
+  r.segments = pla.segments;
+  r.T = pla.T;
+  r.P = pla.P;
+  r.bpm = info ? info.bpm : null;
+  r.ritmeFiable = info ? !!info.fiable : null;
+  r.pistaInici = info ? M.triaIniciPista(info, pla.T) : 0;
+  r.brut = true;
+}
+
+async function processa(r, o) {
+  o = o || {};
+  var atura = o.atura || function () { return false; };
+  var cl = clips[r.uid];
+  if (!cl) throw new Error("No trobo el clip a la carpeta. Torna a donar accés a la carpeta de clips.");
+  var M = await motor();
+  var me = memo[r.uid] || (memo[r.uid] = {});
+  if (!me.analisi || o.reanalitza) {
+    posaEstat(r, "analitzant");
+    me.analisi = await M.analitza(cl.file, { atura: atura, onProgres: function (p, t) { progres(r, p * 0.3, t); } });
+    r.durada = me.analisi.durada;
+    r.W = me.analisi.W; r.H = me.analisi.H;
+  }
+  if (r.enquadrament == null) r.enquadrament = ajustos.enquadrament;
+  if (r.volum == null) r.volum = ajustos.volum;
+
+  /* col·laboració: la del tracker que coincideix amb la carpeta de la marca */
+  await collabsP;
+  if (ajustos.collabs && r.collab == null && (r.tipusCarpeta === "collab" || r.marca)) {
+    var c = collabPerMarca(r.marca);
+    r.collab = c ? c.uid : "";
+    r.requisits = requisitsDe(c);
+  }
+
+  var demana = o.claude || (!r.claude && !r.claudeFet);
+  if (demana && ajustos.worker && typeof gToken !== "undefined" && gToken) {
+    posaEstat(r, "claude");
+    progres(r, 0.32, ESTATS.claude);
+    try {
+      if (ajustos.idioma === "auto") await carregaExemples();
+      var h = await M.demanaClaude({ url: ajustos.worker, token: gToken, model: ajustos.model, analisi: me.analisi, context: contextClaude(r) });
+      aplicaClaude(r, h);
+      r.claudeFet = true;
+      r.avis = "";
+    } catch (e) {
+      r.avis = e.message + (e.status === 401 ? " Torna a entrar amb Google." : "");
+      r.claudeFet = true;
+    }
+  } else if (demana && ajustos.worker) {
+    r.avis = "Claude no ha mirat aquest clip perquè no has entrat amb Google.";
+  }
+  if (atura()) throw new Error("Aturat");
+
+  r.tipus = r.tipusCarpeta || (r.claude && r.claude.tipus) || r.tipus || "postprocessat";
+  if (!r.pista && pistes.length) r.pista = triaPista();
+  var pi = r.pista ? await pistaDe(r.pista) : null;
+  if (!r.segments || o.replanifica) await planeja(r, me.analisi, pi);
+  posaEtiquetes(r);
+  await munta(r, pi, atura);
+}
+
+async function munta(r, pi, atura) {
+  var M = await motor();
+  var cl = clips[r.uid];
+  if (!cl) throw new Error("No trobo el clip a la carpeta.");
+  posaEstat(r, "muntant");
+  progres(r, 0.4, ESTATS.muntant);
+  var me = memo[r.uid] || (memo[r.uid] = {});
+  var desti = null, fh = null, dir = null;
+  if (H.sortida && permisos.sortida === "granted") {
+    dir = await H.sortida.getDirectoryHandle("propostes", { create: true });
+    fh = await dir.getFileHandle(r.uid + ".mp4", { create: true });
+    desti = await fh.createWritable();
+  }
+  if (me.url) { URL.revokeObjectURL(me.url); me.url = null; }
+  if (obert === r.uid) { var v = $("rev-v"); v.removeAttribute("src"); v.load(); }
+  var blob;
+  try {
+    blob = await M.munta({
+      file: cl.file, recepta: r, pistaBuf: pi ? pi.buf : null, codecAudio: sup && sup.audio,
+      desti: desti, atura: atura,
+      onProgres: function (p, t) { progres(r, 0.4 + 0.6 * p, t === "Muntant" ? ESTATS.muntant : t); }
+    });
+  } catch (e) {
+    if (dir) { try { await dir.removeEntry(r.uid + ".mp4"); } catch (e2) {} }
+    throw e;
+  }
+  me.blob = blob || await fh.getFile();
+  me.url = URL.createObjectURL(me.blob);
+  r.brut = false;
+  r.muntat = ara();
+  r.estat = "proposta";
+  r.error = "";
+  delete cua.progres[r.uid];
+}
+
+async function feina(r, o) {
+  cua.corrent = r.uid;
+  try {
+    await processa(r, o);
+  } catch (e) {
+    if (e && e.message === "Aturat") r.estat = r.segments ? "proposta" : "nou";
+    else { r.estat = "error"; r.error = String((e && e.message) || e); console.error(e); }
+  }
+  cua.corrent = null;
+  delete cua.progres[r.uid];
+  totaDesada(r);
+  desa();
+  pintaTot();
+}
+
+/* en el mateix ordre que surten a la taula */
+function seguentDeCua() {
+  return receptes.filter(function (r) { return r.estat === "nou" && clips[r.uid] && !esborrades[r.uid]; })
+    .sort(function (a, b) { return (a.clip || "").localeCompare(b.clip || "", "ca"); })[0] || null;
+}
+function engega() {
+  if (!sup || !sup.webcodecs || !sup.h264) { toast("Aquest navegador no pot muntar vídeo. Obre l'editor amb Chrome al Mac."); return; }
+  if (!Object.keys(clips).length) { toast("Tria primer la carpeta de clips."); mostra("carpetes"); return; }
+  if (!seguentDeCua()) { toast("No hi ha cap clip nou per processar."); mostra("cua"); return; }
+  if (cua.actiu) { mostra("cua"); return; }
+  cua.actiu = true; cua.atura = false;
+  mostra("cua");
+  (function seguent() {
+    var r = cua.atura ? null : seguentDeCua();
+    if (!r) { cua.actiu = false; cua.atura = false; pintaTot(); return; }
+    enCua(function () { return feina(r, { atura: function () { return cua.atura; } }); }).then(seguent, seguent);
+  })();
+  pintaTot();
+}
+function atura() {
+  if (!cua.actiu) return;
+  cua.atura = true;
+  toast("S'atura quan acabi el pas que està fent.");
+  pintaCuaCap();
+}
+function feinaRevisio(r, o, missatge) {
+  if (!clips[r.uid]) { toast("No trobo el clip: torna a donar accés a la carpeta de clips."); return; }
+  if (!sup || !sup.h264) { toast("Aquest navegador no pot muntar vídeo."); return; }
+  if (cua.actiu && cua.corrent !== r.uid) toast("Ho faig en acabar el clip que s'està muntant.");
+  r.estat = "muntant"; pintaRevisio();
+  return enCua(function () { return feina(r, o); }).then(function () { if (missatge && r.estat === "proposta") toast(missatge); });
+}
+
+/* ---------------- aprovar ---------------- */
+function copyComplet(r) {
+  var parts = [];
+  if (r.titol) parts.push(r.titol.trim());
+  if (r.cos) parts.push(r.cos.trim());
+  if (r.hashtags && r.hashtags.length) parts.push(r.hashtags.join(" "));
+  return parts.join("\n\n") + "\n";
+}
+async function nomLliure(dir, base, ext) {
+  for (var i = 1; i < 100; i++) {
+    var nom = base + (i > 1 ? " (" + i + ")" : "") + ext;
+    try { await dir.getFileHandle(nom); } catch (e) { return nom; }
+  }
+  return base + " " + Date.now() + ext;
+}
+function baixa(blob, nom) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+}
+async function aprova(r) {
+  if (r.brut || !memo[r.uid] || !memo[r.uid].blob) {
+    await feinaRevisio(r, {});
+    if (r.estat !== "proposta") return;
+  }
+  var me = memo[r.uid];
+  var base = avuiISO() + " " + TIPUS[r.tipus].curt + " " + r.nom.replace(/\.[^.]+$/, "");
+  base = base.replace(/[\\/:*?"<>|]+/g, "-");
+  var txt = copyComplet(r);
+  try {
+    if (H.sortida && permisos.sortida === "granted") {
+      var nom = await nomLliure(H.sortida, base, ".mp4");
+      var fh = await H.sortida.getFileHandle(nom, { create: true });
+      var w = await fh.createWritable();
+      await me.blob.stream().pipeTo(w);
+      var th = await H.sortida.getFileHandle(nom.replace(/\.mp4$/, ".txt"), { create: true });
+      var w2 = await th.createWritable();
+      await w2.write(txt); await w2.close();
+      try { var pd = await H.sortida.getDirectoryHandle("propostes"); await pd.removeEntry(r.uid + ".mp4"); } catch (e) {}
+      r.sortida = nom;
+    } else {
+      baixa(me.blob, base + ".mp4");
+      baixa(new Blob([txt], { type: "text/plain;charset=utf-8" }), base + ".txt");
+      r.sortida = base + ".mp4";
+    }
+  } catch (e) {
+    toast("No he pogut desar el Reel: " + e.message);
+    return;
+  }
+  if (me.url) URL.revokeObjectURL(me.url);
+  me.url = null; me.blob = null;
+  r.estat = "aprovat";
+  r.aprovat = ara();
+  totaDesada(r);
+  desa(true);
+  toast("Desat: " + r.sortida);
+  var seguent = propostes().filter(function (x) { return x.uid !== r.uid; })[0];
+  obert = seguent ? seguent.uid : null;
+  segSel = -1;
+  pintaTot();
+}
+
+/* ---------------- pintar ---------------- */
+function propostes() {
+  return receptes.filter(function (r) {
+    return !esborrades[r.uid] && (r.estat === "proposta" || (r.estat === "muntant" && r.segments) || (r.estat === "error" && r.segments));
+  });
+}
+function mostra(v) {
+  vista = v;
+  ["carpetes", "cua", "revisio"].forEach(function (k) {
+    $("v-" + k).hidden = k !== v;
+    $("t-" + k).setAttribute("aria-selected", String(k === v));
+  });
+  if (v === "revisio" && !obert) { var p = propostes()[0]; obert = p ? p.uid : null; }
+  pintaTot();
+}
+function pintaTot() {
+  pintaStats();
+  pintaAvisos();
+  if (vista === "carpetes") pintaCarpetes();
+  if (vista === "cua") pintaCua();
+  if (vista === "revisio") pintaRevisio();
+}
+function pintaStats() {
+  var fa7 = new Date(Date.now() - 7 * 864e5).toISOString();
+  var viv = receptes.filter(function (r) { return !esborrades[r.uid]; });
+  $("s-revisar").textContent = propostes().length;
+  $("s-espera").textContent = viv.filter(function (r) { return r.estat === "nou" && clips[r.uid]; }).length;
+  $("s-desats").textContent = viv.filter(function (r) { return r.estat === "aprovat" && (r.aprovat || "") > fa7; }).length;
+  var pend = viv.filter(function (r) { return r.estat !== "aprovat"; }).length;
+  $("n-cua").textContent = pend ? String(pend) : "";
+  var np = propostes().length;
+  $("n-rev").textContent = np ? String(np) : "";
+}
+function pintaAvisos() {
+  var h = [];
+  if (sup && !sup.webcodecs) h.push('<div class="avis greu">Aquest navegador no pot llegir ni muntar vídeo. Obre l\'editor amb Chrome al Mac.</div>');
+  else if (sup && !sup.h264) h.push('<div class="avis greu">Aquest navegador no sap fer vídeo H.264. Obre l\'editor amb Chrome al Mac.</div>');
+  else if (sup && sup.audio !== "aac") h.push('<div class="avis">Aquest navegador no sap fer àudio AAC' + (sup.audio ? ": els Reels sortiran amb Opus, que Instagram no sempre accepta" : ": els Reels sortiran sense so") + '. Amb Chrome al Mac no passa.</div>');
+  if (sup && !sup.carpetes && vista === "carpetes") h.push('<div class="avis">Aquest navegador no deixa escriure en carpetes. Pots triar els clips i les pistes, però els Reels es baixaran a Baixades i les carpetes no es recordaran. Amb Chrome al Mac funciona tot.</div>');
+  $("avisos").innerHTML = h.join("");
+}
+
+function nomCarpeta(qui) {
+  if (H[qui]) return H[qui].name + (permisos[qui] !== "granted" ? " · cal tornar a donar accés" : "");
+  if (qui === "clips" && Object.keys(clips).length) return "Triada en aquesta sessió";
+  if (qui === "pistes" && pistes.length) return "Triada en aquesta sessió";
+  return "Encara no n'has triat cap";
+}
+function pintaCarpetes() {
+  $("c-clips-nom").textContent = nomCarpeta("clips");
+  $("c-pistes-nom").textContent = nomCarpeta("pistes");
+  $("c-sortida-nom").textContent = H.sortida ? nomCarpeta("sortida") : (sup && !sup.carpetes ? "Baixades" : "Encara no n'has triat cap");
+  ["clips", "pistes", "sortida"].forEach(botoCarpeta);
+  var compte = { timelapse: 0, postprocessat: 0, peca: 0, collab: 0, solts: 0 };
+  Object.keys(clips).forEach(function (u) { var t = clips[u].tipus; if (t) compte[t]++; else compte.solts++; });
+  var nclips = Object.keys(clips).length;
+  $("xips").innerHTML = !nclips ? "" : [
+    ["timelapse", "timelapse/"], ["postprocessat", "postprocessat/"], ["peca", "peca-acabada/"], ["collab", "colaboracions/"]
+  ].map(function (x) {
+    return '<div class="xip t-' + x[0] + '"><span class="mono">' + x[1] + '</span><span>' + compte[x[0]] + " clip" + (compte[x[0]] === 1 ? "" : "s") + "</span></div>";
+  }).join("") + (compte.solts ? '<div class="xip"><span class="mono">solts</span><span>' + compte.solts + " per classificar</span></div>" : "");
+  $("c-pistes-det").textContent = pistes.length
+    ? pistes.length + " pista" + (pistes.length === 1 ? "" : "s") + ". L'editor en troba el tempo i talla sobre els cops. Les va alternant entre clips."
+    : "MP3, WAV o M4A. L'editor en troba el tempo i talla sobre els cops.";
+  var volPct = Math.round(ajustos.volum * 100);
+  $("a-volum").value = volPct; $("a-volum-o").textContent = volPct + "%";
+  Object.keys(TIPUS).forEach(function (t) { var i = $("a-d-" + t); if (document.activeElement !== i) i.value = ajustos.durades[t]; });
+  $("a-enq").value = ajustos.enquadrament;
+  $("a-idioma").value = ajustos.idioma;
+  $("a-collabs").checked = !!ajustos.collabs;
+  if (document.activeElement !== $("a-worker")) $("a-worker").value = ajustos.worker;
+  if (document.activeElement !== $("a-model")) $("a-model").value = ajustos.model;
+  var entrat = typeof gToken !== "undefined" && !!gToken;
+  $("a-claude-estat").textContent = !ajustos.worker
+    ? "Sense Worker, l'editor tria els trossos pel moviment i el so, i el text el poses tu. Com posar-lo en marxa: worker/editor-claude.js."
+    : entrat ? "Claude mirarà uns quinze fotogrames de cada clip." : "Per fer servir Claude cal entrar amb Google.";
+  var bt = Object.keys(esborrades).filter(function (u) { return clips[u]; }).length;
+  $("b-recupera").hidden = !bt;
+  $("b-recupera").textContent = bt === 1 ? "Torna a posar a la cua el clip que havies tret"
+                                         : "Torna a posar a la cua els " + bt + " clips que havies tret";
+}
+
+function filaHTML(r) {
+  var t = r.tipus ? '<span class="badge t-' + r.tipus + '">' + TIPUS[r.tipus].n + "</span>" : '<span class="note">Per classificar</span>';
+  var brut = r.durada ? seg(r.durada) : "—";
+  var reel = r.T ? seg(r.T) : "—";
+  var actiu = TRANSITORIS[r.estat];
+  var pr = cua.progres[r.uid];
+  var pct = r.estat === "proposta" || r.estat === "aprovat" ? 100 : actiu && pr ? Math.round(pr.p * 100) : 0;
+  var est;
+  if (r.estat === "error") est = '<span class="estat-err">' + esc(r.error || ESTATS.error) + "</span>";
+  else if (r.estat === "aprovat") est = "Desat" + (r.sortida ? ' <span class="note">· ' + esc(r.sortida) + "</span>" : "");
+  else if (r.estat === "nou" && !clips[r.uid]) est = '<span class="note">No és a la carpeta</span>';
+  else est = '<span class="estat-txt">' + esc(actiu && pr && pr.txt ? pr.txt : ESTATS[r.estat] || r.estat) + "</span>";
+  if (r.avis && r.estat !== "aprovat") est += '<span class="estat-avis">' + esc(r.avis) + "</span>";
+  var acc = "";
+  if (r.estat === "proposta") acc = '<button class="btn petit" data-a="revisa">Revisa</button>';
+  else if (r.estat === "error") acc = '<button class="btn petit" data-a="reintenta">Torna-ho a provar</button>';
+  else if (r.estat === "aprovat") acc = '<button class="btn petit" data-a="reobre">Torna a editar</button>';
+  if (!actiu && r.estat !== "aprovat") acc += '<button class="btn petit" data-a="treu" aria-label="Treu ' + esc(r.nom) + ' de la cua" title="Treu de la cua">✕</button>';
+  return '<tr data-uid="' + esc(r.uid) + '" class="' + (r.estat === "aprovat" ? "fet" : "") + (actiu ? " actiu" : "") + '">' +
+    '<td class="nom">' + esc(r.nom) + (r.clip && r.clip !== r.nom ? "<small>" + esc(r.clip.replace(/\/[^/]*$/, "/")) + "</small>" : "") + "</td>" +
+    "<td>" + t + "</td>" +
+    '<td class="mono">' + brut + " → " + reel + "</td>" +
+    "<td>" + est + "</td>" +
+    '<td><div class="barra"><span style="width:' + pct + '%"></span></div></td>' +
+    '<td><div class="accions">' + acc + "</div></td></tr>";
+}
+function visiblesCua() {
+  var amaga = $("amaga-fets").checked;
+  var ordre = { muntant: 0, claude: 0, analitzant: 0, proposta: 1, error: 2, nou: 3, aprovat: 4 };
+  return receptes.filter(function (r) {
+    if (esborrades[r.uid]) return false;
+    if (amaga && r.estat === "aprovat") return false;
+    if (r.estat === "nou" && !clips[r.uid]) return false;
+    return true;
+  }).sort(function (a, b) {
+    var d = (ordre[a.estat] || 0) - (ordre[b.estat] || 0);
+    if (d) return d;
+    if (a.estat === "aprovat") return (b.aprovat || "").localeCompare(a.aprovat || "");
+    return (a.clip || "").localeCompare(b.clip || "", "ca");
+  });
+}
+function pintaCuaCap() {
+  var vis = visiblesCua();
+  var n = receptes.filter(function (r) { return r.estat === "nou" && clips[r.uid] && !esborrades[r.uid]; }).length;
+  $("cua-resum").textContent = cua.actiu
+    ? (cua.atura ? "Aturant…" : "Processant. " + n + " en espera.")
+    : vis.length ? n + " clip" + (n === 1 ? "" : "s") + " en espera. Cada proposta passa a Revisió quan està muntada." : "";
+  $("b-atura").disabled = !cua.actiu || cua.atura;
+  $("b-processa2").disabled = cua.actiu;
+}
+function pintaCua() {
+  pintaCuaCap();
+  var vis = visiblesCua();
+  $("cua-files").innerHTML = vis.map(filaHTML).join("");
+  $("cua-taula").hidden = !vis.length;
+  $("cua-buida").hidden = !!vis.length;
+}
+function pintaFila(r) {
+  if (vista !== "cua") return;
+  var f = document.querySelector('#cua-files tr[data-uid="' + r.uid + '"]');
+  if (f) f.outerHTML = filaHTML(r);
+  else pintaCua();
+  pintaCuaCap();
+}
+
+/* ---- revisió ---- */
+var ICO = {
+  si: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--good)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  no: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.5"/></svg>',
+  no_se: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5"/><path d="M12 16.5v.5"/></svg>'
+};
+function velDe(s) { return (s.fi - s.ini) / s.out; }
+function esReal(s) { return Math.abs(velDe(s) - 1) < 0.03; }
+function fmtVel(v) { return v >= 10 ? Math.round(v) : Math.round(v * 10) / 10; }
+
+function pintaRevisio() {
+  var llista = propostes();
+  if (obert && !receptes.filter(function (r) { return r.uid === obert && !esborrades[r.uid]; })[0]) obert = null;
+  if (!obert && llista.length) obert = llista[0].uid;
+  var r = obert ? receptes.filter(function (x) { return x.uid === obert; })[0] : null;
+  $("rev-res").hidden = !!r;
+  $("rev").hidden = !r;
+  if (!r) return;
+  var idx = llista.indexOf(r);
+  $("rev-pos").textContent = idx >= 0 ? (idx + 1) + " de " + llista.length : "";
+  $("rev-ant").disabled = idx <= 0;
+  $("rev-seg").disabled = idx < 0 || idx >= llista.length - 1;
+  $("rev-nom").textContent = r.nom;
+  var b = $("rev-tipus-b");
+  b.className = "badge t-" + r.tipus; b.textContent = TIPUS[r.tipus] ? TIPUS[r.tipus].n : "";
+  $("rev-meta").textContent = seg(r.durada) + " de brut → " + seg(r.T) + " de Reel" + (r.pista ? " · pista: " + r.pista : " · sense pista") +
+    (r.estat === "aprovat" && r.sortida ? " · desat com a " + r.sortida : "");
+  var av = r.avis || (r.estat === "error" ? r.error : "");
+  $("rev-avis").hidden = !av; $("rev-avis").textContent = av || "";
+
+  pintaTimeline(r);
+  pintaTira(r);
+  pintaCamps(r);
+  pintaRequisits(r);
+  pintaVideo(r);
+  pintaRevisioEstat();
+}
+function pintaTimeline(r) {
+  var segs = r.segments || [];
+  var T = segs.reduce(function (s, x) { return s + x.out; }, 0);
+  var P = r.P || 0.5;
+  $("rev-ritme").textContent = r.bpm
+    ? "Talls sobre els cops de la pista · " + String(r.bpm).replace(".", ",") + " bpm" + (r.ritmeFiable === false ? " (ritme poc clar)" : "")
+    : "Sense pista: talls cada " + String(P).replace(".", ",") + " s";
+  var n = Math.min(80, Math.round(T / P));
+  var t = "";
+  for (var i = 0; i <= n; i++) t += '<span class="' + (i % 4 === 0 ? "c" : "") + '"></span>';
+  $("rev-ticks").innerHTML = t;
+  $("rev-tl").innerHTML = segs.map(function (s, i) {
+    var real = esReal(s), cls = s.ganxo ? "g" : real ? "r" : "a";
+    var lab = s.ganxo ? "G" : real ? "" : "×" + fmtVel(velDe(s));
+    var tit = (s.ganxo ? "Ganxo · " : "") + "del " + seg(s.ini) + " al " + seg(s.fi) + " del brut" + (real ? "" : " · ×" + fmtVel(velDe(s)));
+    return '<button class="seg ' + cls + (i === segSel ? " sel" : "") + '" style="flex:' + s.out.toFixed(3) + ' 1 0" data-i="' + i + '" title="' + esc(tit) + '" aria-label="' + esc("Tros " + (i + 1) + ": " + tit) + '">' + lab + "</button>";
+  }).join("");
+  var marques = [0, 0.25, 0.5, 0.75, 1].map(function (f) { return "<span>" + seg(T * f) + "</span>"; }).join("");
+  $("rev-temps").innerHTML = marques;
+  var si = $("rev-seginfo");
+  var s = segs[segSel];
+  if (!s) { si.hidden = true; return; }
+  si.hidden = false;
+  si.innerHTML = "<span><b>Tros " + (segSel + 1) + "</b> · del " + seg(s.ini) + " al " + seg(s.fi) + " del brut · " +
+    (esReal(s) ? "temps real" : "×" + fmtVel(velDe(s))) + " · " + s.out.toFixed(1).replace(".", ",") + " s al Reel</span>" +
+    '<span class="spacer"></span>' +
+    (segs.length > 1 ? '<button class="btn petit" id="seg-treu">Treu aquest tros</button>' : "");
+  var bt = $("seg-treu");
+  if (bt) bt.onclick = function () {
+    r.segments.splice(segSel, 1);
+    if (segSel === 0 && r.segments[0]) r.segments[0].ganxo = r.segments[0].ganxo || false;
+    r.T = r.segments.reduce(function (a, x) { return a + x.out; }, 0);
+    r.brut = true; segSel = -1;
+    totaDesada(r); desa();
+    pintaRevisio();
+  };
+}
+function pintaTira(r) {
+  var me = memo[r.uid];
+  var fotos = me && me.analisi ? me.analisi.fotos : [];
+  var g = r.segments && r.segments[0] && r.segments[0].ganxo ? r.segments[0] : null;
+  $("rev-tira").innerHTML = fotos.map(function (f, i) {
+    var esG = g && f.t >= g.ini - 0.5 && f.t <= g.fi + 0.5;
+    return '<button class="foto' + (esG ? " g" : "") + '" data-i="' + i + '" title="Obre amb el segon ' + f.t.toFixed(1) + '"><img src="' + f.url + '" alt="Fotograma del segon ' + f.t.toFixed(1) + '"><span>' + seg(f.t) + "</span></button>";
+  }).join("");
+  $("rev-tira-nota").textContent = fotos.length
+    ? "Toca un fotograma per obrir el Reel amb aquell moment."
+    : "Els fotogrames es veuen quan el clip s'ha analitzat en aquest dispositiu.";
+}
+function pintaCamps(r) {
+  function posa(id, v) { var e = $(id); if (document.activeElement !== e) e.value = v == null ? "" : v; }
+  posa("rev-text", r.text);
+  posa("rev-titol", r.titol);
+  posa("rev-cos", r.cos);
+  posa("rev-hash", (r.hashtags || []).join(" "));
+  comptaTitol();
+  var sp = $("rev-pista");
+  sp.innerHTML = '<option value="">Sense pista</option>' + pistes.map(function (p) {
+    return '<option value="' + esc(p.nom) + '">' + esc(p.nom) + "</option>";
+  }).join("") + (r.pista && !pistes.some(function (p) { return p.nom === r.pista; }) ? '<option value="' + esc(r.pista) + '">' + esc(r.pista) + " (no trobada)</option>" : "");
+  sp.value = r.pista || "";
+  var obj = r.objectiu || ajustos.durades[r.tipus] || 15;
+  var ds = DURADES.slice(); if (ds.indexOf(obj) < 0) ds.push(obj);
+  ds.sort(function (a, b) { return a - b; });
+  $("rev-durada").innerHTML = ds.map(function (d) { return '<option value="' + d + '">' + d + " s</option>"; }).join("");
+  $("rev-durada").value = String(obj);
+  $("rev-tipus").value = r.tipus || "postprocessat";
+  $("rev-enq").value = r.enquadrament || ajustos.enquadrament;
+  $("rev-enq").disabled = r.W && r.H ? r.W / r.H <= 0.6 : false;
+  var v = Math.round((r.volum == null ? ajustos.volum : r.volum) * 100);
+  $("rev-volum").value = v; $("rev-volum-o").textContent = v + "%";
+  $("rev-volum").disabled = !r.pista;
+}
+function comptaTitol() {
+  var n = ($("rev-titol").value || "").length;
+  var c = $("rev-titol-n");
+  c.textContent = n + " / 100";
+  c.className = "comptador" + (n > 100 ? " massa" : "");
+}
+function pintaRequisits(r) {
+  var sel = $("rev-collab");
+  var act = collabsActives();
+  var actual = r.collab ? collabPerUid(r.collab) : null;
+  if (actual && act.indexOf(actual) < 0) act = [actual].concat(act);
+  sel.innerHTML = '<option value="">Cap</option>' + act.map(function (c) {
+    return '<option value="' + esc(c.uid) + '">' + esc(c.marca || "Sense nom") + "</option>";
+  }).join("");
+  sel.value = r.collab || "";
+  var li = [];
+  (r.requisits || []).forEach(function (q) {
+    var e = q.estat === "si" ? "si" : q.estat === "no" ? "no" : "no_se";
+    li.push('<li class="' + (e === "no" ? "no" : "") + '">' + ICO[e] + "<span>" + esc(q.text) + (q.nota ? "<small>" + esc(q.nota) + "</small>" : e === "no_se" ? "<small>Sense comprovar</small>" : "") + "</span></li>");
+  });
+  var et = etiquetesDe(actual);
+  if (et.length) {
+    var tot = ((r.titol || "") + " " + (r.cos || "") + " " + (r.hashtags || []).join(" ")).toLowerCase();
+    var falten = et.filter(function (x) { return tot.indexOf(x.toLowerCase()) < 0; });
+    li.push('<li class="' + (falten.length ? "no" : "") + '">' + ICO[falten.length ? "no" : "si"] + "<span>Hashtags i mencions de la marca<small>" +
+      esc(falten.length ? "Falten: " + falten.join(" ") : et.join(" ")) + "</small></span></li>");
+  }
+  $("rev-req-llista").innerHTML = li.join("");
+  $("rev-req-nota").textContent = !collabs.length
+    ? "No he trobat el tracker de col·laboracions. Obre l'eina de Col·laboracions un cop amb aquest compte."
+    : !r.collab ? "Si aquest clip és per a una marca, tria-la i en tindràs els requisits." : !li.length ? "Aquesta col·laboració no té entregables pendents." : "";
+}
+async function pintaVideo(r) {
+  var v = $("rev-v"), buit = $("rev-buit"), me = memo[r.uid] || {};
+  var nota = "";
+  if (!me.url && !r.brut && H.sortida && permisos.sortida === "granted" && r.estat === "proposta") {
+    try {
+      var pd = await H.sortida.getDirectoryHandle("propostes");
+      var fh = await pd.getFileHandle(r.uid + ".mp4");
+      me.blob = await fh.getFile();
+      me.url = URL.createObjectURL(me.blob);
+      memo[r.uid] = me;
+    } catch (e) {}
+    if (obert !== r.uid) return;
+  }
+  if (r.estat === "muntant" || r.estat === "analitzant" || r.estat === "claude") {
+    v.hidden = true; buit.hidden = false;
+    buit.innerHTML = '<span class="carregant" id="rev-buit-t">' + esc(ESTATS[r.estat]) + "</span>";
+  } else if (me.url) {
+    if (v.getAttribute("src") !== me.url) { v.src = me.url; }
+    v.hidden = false; buit.hidden = true;
+    if (r.brut) nota = "Has canviat coses: el vídeo encara és el d'abans.";
+  } else {
+    v.hidden = true; buit.hidden = false;
+    buit.innerHTML = clips[r.uid]
+      ? '<span>La vista prèvia no és en aquest dispositiu.</span><button class="btn" id="rev-munta-ara">Munta-la</button>'
+      : "<span>Per veure-la, obre l'editor al Mac on hi ha el clip.</span>";
+    var bm = $("rev-munta-ara");
+    if (bm) bm.onclick = function () { feinaRevisio(r, {}); };
+  }
+  $("rev-vnota").textContent = nota;
+}
+function pintaRevisioEstat() {
+  if (vista !== "revisio") return;
+  var r = receptes.filter(function (x) { return x.uid === obert; })[0];
+  if (!r) return;
+  var ocupat = TRANSITORIS[r.estat];
+  var pr = cua.progres[r.uid];
+  var e = $("rev-estat");
+  e.textContent = ocupat ? (pr && pr.txt ? pr.txt : ESTATS[r.estat]) + (pr ? " · " + Math.round(pr.p * 100) + "%" : "") : r.brut ? "Hi ha canvis per muntar." : "";
+  var bt = $("rev-buit-t");
+  if (bt && ocupat) bt.textContent = (pr && pr.txt ? pr.txt : ESTATS[r.estat]) + (pr ? " · " + Math.round(pr.p * 100) + "%" : "");
+  var potClaude = !!ajustos.worker && typeof gToken !== "undefined" && !!gToken;
+  $("rev-claude").hidden = !potClaude;
+  /* un timelapse és tota la impressió seguida: no hi ha altres moments a triar */
+  $("rev-refer").hidden = r.tipus === "timelapse";
+  ["rev-claude", "rev-refer", "rev-remunta", "rev-aprova"].forEach(function (id) { $(id).disabled = !!ocupat || !clips[r.uid]; });
+  $("rev-remunta").className = "btn" + (r.brut ? " primary" : "");
+  $("rev-remunta").hidden = !r.brut;
+  if (!clips[r.uid] && !ocupat) $("rev-aprova").disabled = !(memo[r.uid] && memo[r.uid].blob) || r.brut;
+  if (ocupat && !$("rev-v").hidden) pintaVideo(r);
+}
+
+/* ---------------- events ---------------- */
+function recepta() { return receptes.filter(function (x) { return x.uid === obert; })[0] || null; }
+function canvi(r, refer) {
+  if (refer === "pla") { r.segments = null; r.brut = true; }
+  else if (refer === "munta") r.brut = true;
+  totaDesada(r); desa();
+}
+
+function lliga() {
+  document.querySelectorAll("nav.vistes button").forEach(function (b) { b.onclick = function () { mostra(b.dataset.v); }; });
+  $("in-clips").onchange = function () { deInput(this, "clips"); };
+  $("in-pistes").onchange = function () { deInput(this, "pistes"); };
+  $("b-processa").onclick = engega;
+  $("b-processa2").onclick = engega;
+  $("b-atura").onclick = atura;
+  $("amaga-fets").onchange = pintaCua;
+  $("b-recupera").onclick = function () {
+    Object.keys(esborrades).forEach(function (u) { if (clips[u]) delete esborrades[u]; });
+    registraClips(Object.keys(clips).map(function (u) { return { ruta: clips[u].ruta, file: clips[u].file }; }));
+    desa(true); pintaTot();
+  };
+
+  /* ajustos */
+  $("a-volum").oninput = function () { ajustos.volum = +this.value / 100; $("a-volum-o").textContent = this.value + "%"; desa(); };
+  Object.keys(TIPUS).forEach(function (t) {
+    $("a-d-" + t).onchange = function () {
+      var v = Math.round(+this.value);
+      if (!(v >= 6 && v <= 90)) { this.value = ajustos.durades[t]; toast("Entre 6 i 90 segons."); return; }
+      ajustos.durades[t] = v; desa();
+    };
+  });
+  $("a-enq").onchange = function () { ajustos.enquadrament = this.value; desa(); };
+  $("a-idioma").onchange = function () { ajustos.idioma = this.value; desa(); };
+  $("a-collabs").onchange = function () { ajustos.collabs = this.checked; desa(); };
+  $("a-worker").onchange = function () {
+    var v = this.value.trim();
+    if (v && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(v)) { toast("Ha de ser una adreça https://"); return; }
+    ajustos.worker = v.replace(/\/+$/, ""); desa(true); pintaCarpetes();
+  };
+  $("a-model").onchange = function () { ajustos.model = this.value.trim() || AJ_DEF.model; desa(); };
+
+  /* cua */
+  $("cua-files").onclick = function (ev) {
+    var b = ev.target.closest("button[data-a]");
+    if (!b) return;
+    var uid = b.closest("tr").dataset.uid;
+    var r = receptes.filter(function (x) { return x.uid === uid; })[0];
+    if (!r) return;
+    var a = b.dataset.a;
+    if (a === "revisa") { obert = uid; segSel = -1; mostra("revisio"); }
+    else if (a === "reintenta") {
+      r.error = "";
+      if (r.segments) feinaRevisio(r, {});
+      else { r.estat = "nou"; desa(); pintaTot(); engega(); }
+    }
+    else if (a === "reobre") { r.estat = "proposta"; r.brut = true; totaDesada(r); desa(); obert = uid; mostra("revisio"); }
+    else if (a === "treu") {
+      esborrades[uid] = 1;
+      receptes = receptes.filter(function (x) { return x.uid !== uid; });
+      if (memo[uid] && memo[uid].url) URL.revokeObjectURL(memo[uid].url);
+      delete memo[uid];
+      desa(true); pintaTot();
+      toast("Tret de la cua. Es pot recuperar a Carpetes.");
+    }
+  };
+
+  /* revisió */
+  function vesA(d) {
+    var l = propostes(), i = l.findIndex(function (x) { return x.uid === obert; });
+    var n = l[i + d]; if (n) { obert = n.uid; segSel = -1; pintaRevisio(); }
+  }
+  $("rev-ant").onclick = function () { vesA(-1); };
+  $("rev-seg").onclick = function () { vesA(1); };
+  $("rev-tl").onclick = function (ev) {
+    var b = ev.target.closest(".seg"); if (!b) return;
+    var i = +b.dataset.i;
+    segSel = segSel === i ? -1 : i;
+    var r = recepta();
+    if (r) pintaTimeline(r);
+    /* saltar el vídeo a l'inici d'aquest tros */
+    var v = $("rev-v");
+    if (r && segSel >= 0 && !v.hidden && !r.brut) {
+      var t = 0; for (var k = 0; k < segSel; k++) t += r.segments[k].out;
+      try { v.currentTime = t + 0.01; } catch (e) {}
+    }
+  };
+  $("rev-tira").onclick = function (ev) {
+    var b = ev.target.closest(".foto"); if (!b) return;
+    var r = recepta(), me = r && memo[r.uid];
+    if (!me || !me.analisi) return;
+    var f = me.analisi.fotos[+b.dataset.i];
+    r.ganxoManual = f.t;
+    canvi(r, "pla");
+    feinaRevisio(r, { replanifica: true }, "Ara obre amb el segon " + seg(f.t) + ".");
+  };
+  $("rev-text").oninput = function () { var r = recepta(); if (!r) return; r.text = this.value; canvi(r, "munta"); pintaRevisioEstat(); };
+  $("rev-titol").oninput = function () { var r = recepta(); if (!r) return; r.titol = this.value; comptaTitol(); canvi(r); pintaRequisits(r); };
+  $("rev-cos").oninput = function () { var r = recepta(); if (!r) return; r.cos = this.value; canvi(r); pintaRequisits(r); };
+  $("rev-hash").onchange = function () {
+    var r = recepta(); if (!r) return;
+    r.hashtags = this.value.split(/[\s,]+/).filter(Boolean).map(function (x) { return x.charAt(0) === "#" || x.charAt(0) === "@" ? x : "#" + x; });
+    this.value = r.hashtags.join(" ");
+    canvi(r); pintaRequisits(r);
+  };
+  $("rev-pista").onchange = function () { var r = recepta(); if (!r) return; r.pista = this.value || null; canvi(r, "pla"); pintaRevisio(); };
+  $("rev-durada").onchange = function () { var r = recepta(); if (!r) return; r.objectiu = +this.value; canvi(r, "pla"); pintaRevisio(); };
+  $("rev-tipus").onchange = function () { var r = recepta(); if (!r) return; r.tipus = this.value; r.tipusCarpeta = this.value; canvi(r, "pla"); pintaRevisio(); };
+  $("rev-enq").onchange = function () { var r = recepta(); if (!r) return; r.enquadrament = this.value; canvi(r, "munta"); pintaRevisio(); };
+  $("rev-volum").oninput = function () { var r = recepta(); if (!r) return; r.volum = +this.value / 100; $("rev-volum-o").textContent = this.value + "%"; canvi(r, "munta"); pintaRevisioEstat(); };
+  $("rev-collab").onchange = function () {
+    var r = recepta(); if (!r) return;
+    r.collab = this.value || "";
+    r.requisits = requisitsDe(collabPerUid(r.collab));
+    posaEtiquetes(r);
+    canvi(r);
+    pintaRevisio();
+  };
+  $("rev-remunta").onclick = function () {
+    var r = recepta(); if (!r) return;
+    feinaRevisio(r, { replanifica: !r.segments });
+  };
+  $("rev-refer").onclick = function () {
+    var r = recepta(); if (!r) return;
+    r.evita = (r.segments || []).filter(function (s) { return !s.ganxo; }).map(function (s) { return (s.ini + s.fi) / 2; });
+    r.variant = (r.variant || 0) + 1;
+    canvi(r, "pla");
+    feinaRevisio(r, { replanifica: true }, "Muntat amb altres moments.");
+  };
+  $("rev-claude").onclick = function () {
+    var r = recepta(); if (!r) return;
+    r.ganxoManual = null;
+    canvi(r, "pla");
+    feinaRevisio(r, { claude: true, replanifica: true }, "Claude hi ha tornat a mirar.");
+  };
+  $("rev-aprova").onclick = function () { var r = recepta(); if (r) aprova(r); };
+
+  window.addEventListener("beforeunload", function (ev) {
+    if (cua.actiu || receptes.some(function (r) { return TRANSITORIS[r.estat]; })) { ev.preventDefault(); ev.returnValue = ""; }
+  });
+}
+
+async function arrenca() {
+  if (arrencat) { pintaTot(); return; }
+  arrencat = true;
+  if (!receptes.length) carregaLocal();
+  lliga();
+  pintaTot();
+  try {
+    var M = await motor();
+    sup = await M.suport();
+  } catch (e) {
+    sup = { webcodecs: false, carpetes: typeof window.showDirectoryPicker === "function", h264: false, audio: null };
+    console.error(e);
+  }
+  collabsP = carregaCollabs().then(function () { if (vista === "revisio") pintaRevisio(); });
+  try { await recupera(); } catch (e) {}
+  pintaTot();
+}
+
+var ZCFG = {
+  jsonName: "zenkai3d-editor.json",
+  nomFitxa: "recepta",
+  nomFitxes: "receptes",
+  getPayload: function () {
+    return { versio: 1, receptes: receptes.map(serialitza), ajustos: ajustos,
+             deleted: Object.keys(esborrades), updatedAt: ara() };
+  },
+  applyPayload: function (d) {
+    carregaLocal();
+    var had = false;
+    if (Array.isArray(d.deleted)) d.deleted.forEach(function (u) { esborrades[u] = 1; });
+    receptes = receptes.filter(function (r) { return !esborrades[r.uid]; });
+    if (Array.isArray(d.receptes) && d.receptes.length) { fusiona(d.receptes); had = true; }
+    if (d.ajustos) fusionaAjustos(d.ajustos);
+    desaLocal();
+    return had;
+  },
+  mergeRemote: function (d) {
+    if (Array.isArray(d && d.deleted)) d.deleted.forEach(function (u) { esborrades[u] = 1; });
+    var abans = receptes.length;
+    fusiona(d && d.receptes);
+    var n = receptes.length - abans;
+    if (n) { desaLocal(); pintaTot(); }
+    return n;
+  },
+  refreshRemote: function (d) {
+    var n = fusiona(d && d.receptes);
+    if (n) { desaLocal(); pintaTot(); }
+    return n > 0;
+  },
+  boot: function () { arrenca(); }
+};
+</script>
+<script src="zenkai.js"></script>
+<script>if(typeof gateInit!=="function"){var _g=document.getElementById("gate-status");
+  if(_g) _g.textContent="No s'ha pogut carregar zenkai.js. Recarrega la pàgina.";}</script>
+<script src="zenkai-nav.js"></script>
+</body>
+</html>
