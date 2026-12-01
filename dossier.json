@@ -1,59 +1,59 @@
 {
- "actualitzat": "2026-11-23",
+ "actualitzat": "2026-12-01",
  "instagram": {
   "usuari": "zenkai3d_studio",
-  "seguidors": 6425,
+  "seguidors": 6405,
   "reels_12m": 93,
-  "vistes_12m": 418339,
-  "mediana_vistes": 3100,
-  "mediana_abast": 2422,
+  "vistes_12m": 423949,
+  "mediana_vistes": 3152,
+  "mediana_abast": 2457,
   "interaccio_pct": 2.8,
-  "compartits_mitjana": 6.7
+  "compartits_mitjana": 6.1
  },
  "tiktok": {
   "usuari": "zenkai3d_studio",
-  "seguidors": 1171,
-  "mediana_vistes": 796
+  "seguidors": 1174,
+  "mediana_vistes": 814
  },
  "youtube": {
   "usuari": "zenkai3dstudio",
-  "subscriptors": 19,
-  "shorts": 27
+  "subscriptors": 24,
+  "shorts": 35
  },
  "top": [
   {
    "titol": "Limits? They exist to be broken. ⚪🔥",
-   "vistes": 17243,
+   "vistes": 17265,
    "data": "2026-02-03",
    "url": "https://www.instagram.com/reel/DUTTs9GDZja/"
   },
   {
    "titol": "Good luck fitting in the mousehole with those kicks.",
-   "vistes": 15709,
+   "vistes": 15711,
    "data": "2026-03-31",
    "url": "https://www.instagram.com/reel/DWj1Dfbjdi9/"
   },
   {
    "titol": "Nostalgia pura! El mítico tiro con efecto de Oliver Atom en 3D",
-   "vistes": 14711,
+   "vistes": 14731,
    "data": "2026-07-28",
    "url": "https://www.instagram.com/reel/DbVoRwHNVP0/"
   },
   {
    "titol": "A new workhorse just landed in the studio. 📦🖨️",
-   "vistes": 12458,
+   "vistes": 12459,
    "data": "2026-03-25",
    "url": "https://www.instagram.com/reel/DWUDgIDNJgd/"
   },
   {
    "titol": "Lightning strikes. A silhouette on the gargoyle. ⚡🦇",
-   "vistes": 11104,
+   "vistes": 11108,
    "data": "2026-02-07",
    "url": "https://www.instagram.com/reel/DUdqjF-jUMW/"
   },
   {
    "titol": "Reporting for duty. To infinity and beyond! 🚀✨",
-   "vistes": 10813,
+   "vistes": 10816,
    "data": "2026-05-03",
    "url": "https://www.instagram.com/reel/DX4aXy9NJim/"
   }
@@ -91,7 +91,8 @@
   "QIDI",
   "Flashforge · Creator 5",
   "Meshy · Maker Program",
-  "UGREEN"
+  "UGREEN",
+  "Einstar"
  ],
  "premis": 9
 }
