@@ -1,0 +1,218 @@
+/* ------------------------------------------------------------------
+   Zenkai3D · el pont entre el Home Assistant i l'inventari de filament.
+
+   El Home Assistant no pot escriure al Drive i l'inventari (una pàgina de
+   GitHub) no pot parlar amb el Home Assistant de casa. Aquest script fa de
+   bústia: el HA li envia l'estat de cada impressora amb un POST i ell
+   l'escriu a zenkai3d-impressores.json, que l'inventari llegeix.
+
+   Va al compte zenkai3dstudio@gmail.com, publicat com a aplicació web:
+     Executa com a: jo · Qui hi té accés: qualsevol persona.
+   A les propietats de l'script hi ha d'haver CLAU, la mateixa que porta
+   l'adreça que fa servir el HA (…/exec?clau=…).
+
+   Regles del fitxer:
+   - No el crea mai. El crea l'inventari, perquè amb drive.file l'app només
+     veu els fitxers que ha creat ella. Si n'hi ha més d'una còpia amb el
+     mateix nom, les escriu totes.
+   - Només l'escriu aquest script. L'inventari el llegeix i apunta a part
+     (al seu fitxer) quins consums ja ha descomptat.
+   ------------------------------------------------------------------ */
+
+var NOM_IMPRESSORES = 'zenkai3d-impressores.json';
+var NOM_INVENTARI = 'zenkai3d-inventari.json';
+var ACTIUS = ['running', 'pause'];                 /* hi passa filament */
+var COMENCANT = ['prepare', 'slicing', 'init'];    /* encara no, però és una impressió nova */
+var DIES_HISTORIAL = 120;
+
+function doPost(e) {
+  if (!clauBona(e)) return resposta({ ok: false, error: 'clau' });
+  var cos;
+  try { cos = JSON.parse(e.postData.contents); }
+  catch (err) { return resposta({ ok: false, error: 'el cos no és JSON' }); }
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return resposta({ ok: false, error: 'ocupat' });
+  try {
+    var fitxers = totsElsFitxers(NOM_IMPRESSORES);
+    if (!fitxers.length) {
+      return resposta({ ok: false, error: "Encara no hi ha " + NOM_IMPRESSORES +
+        ": obre l'inventari un cop amb el compte de Google i el crearà." });
+    }
+    var dades = llegeixElMesNou(fitxers) || {};
+    var inv = llegeixElMesNou(totsElsFitxers(NOM_INVENTARI)) || {};
+    aplica(dades, cos, inv.carregades || {}, new Date());
+    var txt = JSON.stringify(dades);
+    fitxers.forEach(function (f) { f.setContent(txt); });
+    return resposta({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* Obrir l'adreça al navegador serveix per comprovar que tot lliga. */
+function doGet(e) {
+  if (!clauBona(e)) return resposta({ ok: false, error: 'clau' });
+  var fitxers = totsElsFitxers(NOM_IMPRESSORES);
+  var dades = fitxers.length ? (llegeixElMesNou(fitxers) || {}) : null;
+  var imp = dades && dades.impressores ? dades.impressores : {};
+  return resposta({
+    ok: !!fitxers.length,
+    fitxer: fitxers.length ? (fitxers.length + ' còpia/es') : 'no hi és: obre l\'inventari',
+    actualitzat: dades ? dades.actualitzat || null : null,
+    impressores: Object.keys(imp).map(function (k) {
+      return { nom: imp[k].nom, estat: imp[k].estat, vist: imp[k].vist };
+    })
+  });
+}
+
+/* ---------------- la lògica (sense Drive, per poder-la provar) ---------------- */
+
+function aplica(dades, cos, carregades, ara) {
+  var araTxt = ara.toISOString();
+  dades.versio = 1;
+  if (!dades.impressores || typeof dades.impressores !== 'object') dades.impressores = {};
+  if (!Array.isArray(dades.consums)) dades.consums = [];
+
+  (cos && Array.isArray(cos.impressores) ? cos.impressores : []).forEach(function (p) {
+    if (!p || !p.id) return;
+    var id = String(p.id);
+    var ant = dades.impressores[id] || {};
+    var estat = String(p.estat || 'unknown').toLowerCase();
+    var progres = num(p.progres);
+    var pesos = {};
+    if (p.pesos && typeof p.pesos === 'object') {
+      Object.keys(p.pesos).forEach(function (k) {
+        var g = num(p.pesos[k]);
+        if (g > 0) pesos[k] = g;
+      });
+    }
+    var reg = {
+      id: id,
+      nom: String(p.nom || ant.nom || id),
+      estat: estat,
+      progres: progres,
+      pes: num(p.pes),
+      pesos: pesos,
+      vist: araTxt,
+      impressio: ant.impressio || null,
+      oberta: !!ant.oberta,
+      inici: ant.inici || null
+    };
+
+    var actiu = ACTIUS.indexOf(estat) >= 0;
+    var comenca = COMENCANT.indexOf(estat) >= 0;
+
+    /* Una impressió nova: comença sense que n'hi hagués cap d'oberta, o el
+       progrés ha tornat enrere de cop (n'ha començat una altra sense que
+       haguem vist l'aturada). */
+    var nova = (actiu || comenca) && (!reg.oberta ||
+      (actiu && ant.progres != null && progres + 5 < num(ant.progres)));
+    if (nova) {
+      if (reg.oberta) tanca(dades, id, reg.impressio, 'nova', null, araTxt);
+      reg.impressio = id + '|' + araTxt;
+      reg.oberta = true;
+      reg.inici = araTxt;
+    }
+
+    if (reg.oberta && actiu) {
+      Object.keys(pesos).forEach(function (ranura) {
+        var total = pesos[ranura];
+        var cid = reg.impressio + '|' + ranura;
+        var c = troba(dades.consums, cid);
+        if (!c) {
+          c = { id: cid, impressio: reg.impressio, impressora: id, ranura: ranura,
+                bobina: null, g: 0, total: total, final: false, inici: reg.inici };
+          dades.consums.push(c);
+        }
+        if (c.final) return;
+        c.nomImpressora = reg.nom;
+        c.total = total;
+        c.g = Math.round(total * Math.max(0, Math.min(100, progres)) / 10) / 10;
+        c.actualitzat = araTxt;
+        if (!c.bobina) c.bobina = bobinaCarregada(carregades, id, ranura);
+      });
+    }
+
+    /* S'ha acabat: si ha anat bé, la peça sencera; si no, fins on ha arribat.
+       «offline» i «unknown» no diuen res: no hi toco. */
+    if (reg.oberta && (estat === 'finish' || estat === 'failed' || estat === 'idle')) {
+      tanca(dades, id, reg.impressio, estat, estat === 'finish' ? pesos : null, araTxt, carregades);
+      reg.oberta = false;
+    }
+
+    dades.impressores[id] = reg;
+  });
+
+  /* fora el que ja és vell */
+  var limit = ara.getTime() - DIES_HISTORIAL * 86400000;
+  dades.consums = dades.consums.filter(function (c) {
+    if (!c || !c.final) return true;
+    var t = Date.parse(c.acabat || c.actualitzat || c.inici || '');
+    return !(t < limit);
+  });
+  dades.actualitzat = araTxt;
+  return dades;
+}
+
+function tanca(dades, impressora, impressio, com, pesosFinals, araTxt, carregades) {
+  if (!impressio) return;
+  dades.consums = dades.consums.filter(function (c) {
+    if (c.impressio !== impressio || c.final) return true;
+    if (pesosFinals) {
+      var t = num(pesosFinals[c.ranura]);
+      c.total = t > 0 ? t : c.total;
+      c.g = Math.round(num(c.total) * 10) / 10;
+    }
+    if (!c.bobina && carregades) c.bobina = bobinaCarregada(carregades, impressora, c.ranura);
+    c.final = true;
+    c.com = com;
+    c.acabat = araTxt;
+    return num(c.g) >= 0.5;   /* una ranura que al final no ha gastat res, fora */
+  });
+}
+
+function bobinaCarregada(carregades, impressora, ranura) {
+  var c = carregades && carregades[impressora];
+  return (c && c[ranura]) ? String(c[ranura]) : null;
+}
+
+function troba(llista, id) {
+  for (var i = 0; i < llista.length; i++) if (llista[i] && llista[i].id === id) return llista[i];
+  return null;
+}
+
+function num(v) {
+  var n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(',', '.'));
+  return isFinite(n) ? n : 0;
+}
+
+/* ---------------- Drive i resposta ---------------- */
+
+function clauBona(e) {
+  var clau = PropertiesService.getScriptProperties().getProperty('CLAU');
+  return !!(clau && e && e.parameter && e.parameter.clau === clau);
+}
+
+function totsElsFitxers(nom) {
+  var it = DriveApp.getFilesByName(nom), out = [];
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!f.isTrashed()) out.push(f);
+  }
+  return out;
+}
+
+function llegeixElMesNou(fitxers) {
+  if (!fitxers || !fitxers.length) return null;
+  var f = fitxers.slice().sort(function (a, b) {
+    return b.getLastUpdated().getTime() - a.getLastUpdated().getTime();
+  })[0];
+  try { return JSON.parse(f.getBlob().getDataAsString('UTF-8') || '{}'); }
+  catch (err) { return {}; }
+}
+
+function resposta(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

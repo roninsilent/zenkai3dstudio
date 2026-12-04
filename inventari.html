@@ -372,6 +372,43 @@ nav::-webkit-scrollbar{display:none}
   background:linear-gradient(90deg,transparent,var(--paper));opacity:0;transition:opacity .15s}
 .navwrap.hi-ha-mes::after{opacity:1}
 
+/* ---------- impressores ---------- */
+.viu{border:1px solid var(--line-strong);border-left:3px solid var(--brand-blue);background:var(--surface);border-radius:var(--r);padding:11px 16px;margin:0 0 16px}
+.viu-linia{display:flex;gap:8px 10px;align-items:baseline;flex-wrap:wrap;font-size:13.5px;padding:3px 0}
+.viu-linia b{font-size:14.5px}
+.viu-linia .btn{margin-left:auto;padding:4px 10px;font-size:12.5px;align-self:center}
+.pulsa{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand-blue);animation:p 1.1s ease-in-out infinite;flex:none;align-self:center}
+.imprimint{font-size:12px;color:var(--brand-blue);font-weight:600;margin-top:5px;line-height:1.3}
+.alamaq{font-size:11.5px;color:var(--ink-soft);margin-top:3px;line-height:1.3}
+.imp{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r);padding:14px 16px 12px;margin:0 0 16px}
+.imp-cap{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.imp-cap b{font-size:16px}
+.estat{font-size:12px;font-weight:600;border:1px solid var(--line-strong);border-radius:20px;padding:1px 9px;color:var(--ink-soft);white-space:nowrap}
+.estat.on{border-color:var(--brand-blue);color:var(--brand-blue)}
+.estat.ok{border-color:var(--ok);color:var(--ok)}
+.estat.ko{border-color:var(--alert);color:var(--alert)}
+.ranura{display:flex;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.ranura .rn{flex:none;width:70px;font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.ranura .sw{width:16px;height:16px;flex:none;border:1px solid var(--line-strong);border-radius:2px}
+.ranura select{flex:1;min-width:0}
+.ranura .g{flex:none;font-size:12.5px;font-weight:600;color:var(--brand-blue);text-align:right;min-width:48px}
+.ranura .g:empty{min-width:0}
+.imp-peu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-soft)}
+.imp-peu select{padding:3px 6px;font-size:12.5px}
+.avis{font-size:12.5px;color:var(--alert);margin:2px 0 8px;line-height:1.4}
+.hist{border-top:1px solid var(--line);padding:10px 0}
+.hist:last-child{border-bottom:1px solid var(--line)}
+.hist-cap{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:baseline;font-size:13.5px}
+.hist-l{display:flex;gap:4px 8px;align-items:baseline;flex-wrap:wrap;font-size:13px;padding:4px 0 0}
+.hist-l .rn{flex:none;width:70px}
+.hist-l select{flex:1 1 170px;min-width:0;font-size:12.5px;padding:4px 6px}
+.hist-l .hg{margin-left:auto;font-weight:600;white-space:nowrap}
+.passos{font-size:13.5px;line-height:1.55;padding-left:20px;max-width:66ch}
+.passos li{margin:0 0 8px}
+.passos code{font-size:12px;background:var(--paper);border:1px solid var(--line);padding:0 4px;border-radius:2px;word-break:break-all}
+details.ajuda{margin-top:28px}
+details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
+
 .ver{display:inline-block;margin-left:7px;padding:2px 9px;border-radius:999px;background:var(--brand-blue);
   color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap;vertical-align:2px}
 
@@ -429,6 +466,7 @@ nav::-webkit-scrollbar{display:none}
 
 <div class="navwrap"><nav role="tablist">
   <button role="tab" data-view="inventari" aria-selected="true">Inventari</button>
+  <button role="tab" data-view="impressores" aria-selected="false">Impressores</button>
   <button role="tab" data-view="colors" aria-selected="false">Colors</button>
   <button role="tab" data-view="marques" aria-selected="false">Marques</button>
   <button role="tab" data-view="comprar" aria-selected="false">Per comprar</button>
@@ -438,6 +476,7 @@ nav::-webkit-scrollbar{display:none}
 
 <main>
 <section id="view-inventari">
+  <div id="viu" class="viu" hidden></div>
   <div id="sacaba" class="sacaba" hidden></div>
   <div class="toolbar">
     <input type="search" id="q" placeholder="Cerca color, marca, material…">
@@ -461,6 +500,27 @@ nav::-webkit-scrollbar{display:none}
       <button class="btn" data-goto="importa">Enganxar un JSON</button>
     </div>
   </div>
+</section>
+
+<section id="view-impressores" hidden>
+  <h2>Què hi ha a cada impressora</h2>
+  <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, el Home Assistant avisa cada vegada que la peça avança i aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
+  <div id="imp-llista"></div>
+  <h2 id="imp-hist-t" hidden>Últimes impressions</h2>
+  <div id="imp-hist"></div>
+  <details class="ajuda" id="imp-ajuda">
+    <summary>Com es connecta amb el Home Assistant</summary>
+    <ol class="passos">
+      <li>Obre aquesta pàgina amb la sessió de Google: crea al Drive el fitxer <code>zenkai3d-impressores.json</code>, que és on escriurà el Home Assistant.</li>
+      <li>A <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi el codi de <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/ha/inventari-apps-script.gs" target="_blank" rel="noopener">inventari-apps-script.gs</a>.</li>
+      <li>A la configuració del projecte, afegeix-hi la propietat de l'script <code>CLAU</code> amb una contrasenya llarga que t'inventis.</li>
+      <li>Publica'l com a aplicació web: que s'executi com a tu i que hi pugui accedir qualsevol persona. Copia l'adreça que acaba en <code>/exec</code>.</li>
+      <li>Al Home Assistant, a <code>secrets.yaml</code>, posa <code>zenkai_inventari_url: "…/exec?clau=LA_CLAU"</code>, i a <code>configuration.yaml</code> el <code>rest_command</code> que hi ha al final del blueprint. Reinicia'l.</li>
+      <li>Importa el blueprint amb l'adreça <code>https://github.com/roninsilent/zenkai3dstudio/blob/main/ha/zenkai-inventari.yaml</code> i fes-ne una automatització per impressora, triant-hi els sensors d'estat, progrés i pes de la impressió.</li>
+      <li>Per comprovar-ho, obre al navegador l'adreça de l'script amb el <code>?clau=…</code>: diu quines impressores ha vist i quan.</li>
+      <li>Si a més apuntes les impressions al registre, apaga-hi el descompte automàtic: si no, la mateixa peça sortiria dues vegades de la bobina.</li>
+    </ol>
+  </details>
 </section>
 
 <section id="view-colors" hidden>
@@ -782,6 +842,16 @@ var LS_KEY = "inventari-filament-v1";
 var LS_SET = "inventari-filament-set-v1";
 var dbDoc = null, remoteSeen = false, writeTimer = null, lastSerialized = "";
 var view = "inventari", editingId = null, tol = 8;
+/* impressores: quina bobina hi ha a cada ranura i quins consums ja s'han descomptat.
+   Viatgen amb les bobines al fitxer de l'inventari; vegeu «impressores» més avall. */
+var carregades = {}, consum = {aplicats:{}, assignats:{}};
+var LS_IMP = "inventari-filament-imp-v1";
+function normConsum(){
+  if(!carregades || typeof carregades!=="object" || Array.isArray(carregades)) carregades={};
+  if(!consum || typeof consum!=="object") consum={};
+  if(!consum.aplicats || typeof consum.aplicats!=="object") consum.aplicats={};
+  if(!consum.assignats || typeof consum.assignats!=="object") consum.assignats={};
+}
 
 /* ---------------- utilitats ---------------- */
 function $(id){ return document.getElementById(id); }
@@ -953,6 +1023,7 @@ function saveLocal(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify(items));
     localStorage.setItem(LS_SET, JSON.stringify(settings));
+    localStorage.setItem(LS_IMP, JSON.stringify({carregades:carregades, consum:consum}));
     return true;
   }catch(e){
     var full = e && (e.name==="QuotaExceededError" || e.code===22 || e.code===1014);
@@ -968,7 +1039,10 @@ function loadLocal(){
     if(a){ a=JSON.parse(a); if(Array.isArray(a)) items=a; }
     var b=localStorage.getItem(LS_SET);
     if(b){ b=JSON.parse(b); if(b&&typeof b==="object") settings=Object.assign(settings,b); }
+    var c=localStorage.getItem(LS_IMP);
+    if(c){ c=JSON.parse(c); if(c&&typeof c==="object"){ if(c.carregades) carregades=c.carregades; if(c.consum) consum=c.consum; } }
   }catch(e){}
+  normConsum();
 }
 function persist(){
   saveLocal(); renderAll();
@@ -1043,7 +1117,12 @@ function nominalOf(it){ return it.pes_net_nominal_g||1000; }
 function stockOf(it){
   var q=qtyOf(it);
   if(!q) return 0;
-  return (it.pes_restant_g||0) + (q-1)*nominalOf(it);
+  return Math.max(0, (it.pes_restant_g||0) + (q-1)*nominalOf(it) - vivaDe(it));
+}
+/* el que queda a la bobina oberta, comptant el que porta gastat la impressió en curs */
+function obertaG(it){
+  if(it.pes_restant_g==null) return null;
+  return Math.max(0, it.pes_restant_g - vivaDe(it));
 }
 function byUid(uid){ return items.filter(function(i){ return i.uid===uid; })[0]; }
 function bump(uid,delta){
@@ -1141,8 +1220,8 @@ function sector(cx,cy,r,a0,a1,fill){
   return '<path d="M'+cx+' '+cy+' L'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+r.toFixed(2)+' '+r.toFixed(2)+
     ' 0 '+large+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2)+' Z" fill="'+esc(fill)+'"/>';
 }
-function spoolSVG(it){
-  var f=Math.max(0,Math.min(1,(it.percent_restant==null?100:it.percent_restant)/100));
+function spoolSVG(it,pcViu){
+  var f=Math.max(0,Math.min(1,(pcViu!=null?pcViu:(it.percent_restant==null?100:it.percent_restant))/100));
   var rn=13, rb=44, rf=Math.sqrt(rn*rn+f*(rb*rb-rn*rn));
   var cs=colorsOf(it), n=cs.length, defs="", body="";
   if(n===1){
@@ -1193,21 +1272,24 @@ function renderGrid(){
     var q=qtyOf(it), out=(q===0);
     var card=document.createElement("div");
     card.className="card"+(out?" out":(needsBuy(it)?" buy low":""));
-    var pc=Math.max(0,Math.min(100,Math.round(out?0:(it.percent_restant!=null
-      ? it.percent_restant : stockOf(it)/nominalOf(it)*100))));
-    card.innerHTML='<button class="cardmain">'+spoolSVG(it)+
+    var viva=out?0:vivaDe(it), ef=obertaG(it);
+    var pc=Math.max(0,Math.min(100,Math.round(out?0:((viva>0&&ef!=null) ? ef/nominalOf(it)*100
+      : (it.percent_restant!=null ? it.percent_restant : stockOf(it)/nominalOf(it)*100)))));
+    card.innerHTML='<button class="cardmain">'+spoolSVG(it,viva>0?pc:null)+
       '<div><div class="name">'+esc(nomColor(it))+'</div>'+
       '<div class="sub"><span class="tag">'+esc(it.material)+'</span> '+esc(it.marca||"")+
       (isMulti(it)?' <span class="tag">'+esc(it.patro||"multicolor")+'</span>':'')+
       ((it.foto_id||it.foto_data)?' <span class="tag">foto</span>':'')+'</div>'+
       '<div class="lvl">'+(out
         ? '<span class="grams">esgotada</span>'
-        : '<span class="grams">'+fmtG(it.pes_restant_g)+'</span>'+
+        : '<span class="grams">'+fmtG(ef)+'</span>'+
           '<span class="of">/ '+fmtG(nominalOf(it))+'</span>'+
           '<span class="pc">'+pc+'%</span>')+'</div>'+
       '<div class="bar"><i style="width:'+pc+'%"></i></div>'+
       (!out&&q>1?'<div class="sub">'+q+' bobines · '+fmtG(stockOf(it))+' en total</div>':'')+
       (it.posicio?'<div class="shelf">'+esc(it.posicio)+'</div>':'')+
+      (viva>0?'<div class="imprimint">Imprimint · porta '+esc(fmtG(viva))+'</div>':'')+
+      (ONSON[it.uid]?'<div class="alamaq">'+esc(ONSON[it.uid].join(", "))+'</div>':'')+
       '</div></button>'+
       '<div class="qty">'+
         '<button class="q" data-act="dec" title="En tinc una menys" aria-label="En tinc una menys">&minus;</button>'+
@@ -1549,7 +1631,318 @@ function renderSacaba(){
   });
 }
 
-function renderAll(){ renderHeader(); renderSacaba(); renderGrid(); renderColors(); renderMarques(); renderBuy(); }
+/* ---------------- impressores ----------------
+   El Home Assistant envia l'estat de cada impressora a un Apps Script, que
+   l'escriu a zenkai3d-impressores.json (vegeu la carpeta ha/ del repositori).
+   Aquí només el llegeixo. Mentre una peça s'imprimeix, el que porta gastat es
+   resta a la vista de la bobina que hi ha a la ranura; quan acaba, es
+   descompta de debò i s'apunta a consum.aplicats. Això viatja amb les bobines
+   al fitxer de l'inventari: un altre aparell que llegeixi el mateix consum ja
+   el troba fet i no el torna a descomptar. */
+var IMP_NOM = "zenkai3d-impressores.json", LS_IMPCACHE = "zenkai_inv_impressores_v1";
+var IMP = null, IMP_ID = null, impT = null, impUlt = 0, LIVE = {}, ONSON = {};
+try{ IMP = JSON.parse(localStorage.getItem(LS_IMPCACHE)||"null"); }catch(e){ IMP = null; }
+var ESTATS = {
+  running:["Imprimint","on"], pause:["En pausa","on"], prepare:["Preparant","on"],
+  slicing:["Preparant","on"], init:["Engegant","on"], finish:["Acabada","ok"],
+  failed:["Aturada a mitges","ko"], idle:["Parada",""], offline:["Apagada",""],
+  unknown:["Sense dades",""], unavailable:["Sense dades",""]
+};
+function estatDe(p){ return ESTATS[p && p.estat] || [String((p && p.estat) || "?"), ""]; }
+function imprimeix(p){ return !!p && (p.estat==="running" || p.estat==="pause"); }
+function impLlista(){
+  var o = (IMP && IMP.impressores) || {};
+  return Object.keys(o).map(function(k){ return o[k]; }).filter(function(p){ return p && p.id; })
+    .sort(function(a,b){
+      return (imprimeix(b)?1:0)-(imprimeix(a)?1:0) || String(a.nom).localeCompare(String(b.nom),"ca");
+    });
+}
+function nomRanura(k){
+  var m = /^AMS (\d+) Tray (\d+)$/.exec(k||"");
+  if(m) return "AMS "+m[1]+" · "+m[2];
+  if(k==="External Spool") return "Extern";
+  if(k==="External Spool 2") return "Extern 2";
+  return k || "?";
+}
+function amsDe(pid){ return (settings.ams && settings.ams[pid]!=null) ? settings.ams[pid] : 1; }
+function ranuresDe(p){
+  var n = amsDe(p.id), out = [], u, t;
+  for(u=1; u<=n; u++) for(t=1; t<=4; t++) out.push("AMS "+u+" Tray "+t);
+  out.push("External Spool");
+  Object.keys(carregades[p.id]||{}).concat(Object.keys(p.pesos||{})).forEach(function(k){
+    if(out.indexOf(k)<0) out.push(k);
+  });
+  return out;
+}
+function bobinaDe(c){ return (consum.assignats && consum.assignats[c.id]) || c.bobina || null; }
+function fetDe(c){ return consum.aplicats && consum.aplicats[c.id]; }
+function consumsDe(imp){
+  return ((IMP && Array.isArray(IMP.consums)) ? IMP.consums : []).filter(function(c){
+    return c && c.id && (!imp || c.impressio===imp);
+  });
+}
+function enCurs(p){
+  if(!p || !p.oberta || !p.impressio) return [];
+  return consumsDe(p.impressio).filter(function(c){ return !c.final; });
+}
+/* «de Xocolata», però «d'Ambre» */
+function deNom(t){ return (/^[aeiouàèéíïòóúüh]/i.test(String(t)) ? "d'" : "de ")+t; }
+function nomBobina(it){ return nomColor(it)+" · "+(it.material||"?")+(it.marca?" · "+it.marca:""); }
+function eurDe(uid,g){ var it=byUid(uid), p=it&&preuOf(it); return p ? g/nominalOf(it)*p : null; }
+function haFa(iso){
+  var t = Date.parse(iso||""); if(!isFinite(t)) return "";
+  var m = Math.round((Date.now()-t)/60000);
+  if(m<1) return "ara mateix";
+  if(m<60) return "fa "+m+" min";
+  var h = Math.round(m/60);
+  return h<36 ? "fa "+h+" h" : "fa "+Math.round(h/24)+" dies";
+}
+function quan(iso){
+  var t = new Date(iso||""); if(isNaN(t)) return "";
+  try{ return t.toLocaleString("ca-ES",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+  catch(e){ return t.toISOString().slice(0,16).replace("T"," "); }
+}
+
+/* el que porta gastat cada bobina en les impressions que no han acabat,
+   i on és cada bobina carregada */
+function recalcViu(){
+  LIVE = {}; ONSON = {};
+  consumsDe().forEach(function(c){
+    if(c.final || fetDe(c)) return;
+    var uid = bobinaDe(c); if(!uid) return;
+    LIVE[uid] = (LIVE[uid]||0) + (Number(c.g)||0);
+  });
+  var noms = {}; impLlista().forEach(function(p){ noms[p.id] = p.nom; });
+  Object.keys(carregades).forEach(function(pid){
+    var r = carregades[pid] || {};
+    Object.keys(r).forEach(function(k){
+      if(!r[k]) return;
+      (ONSON[r[k]] = ONSON[r[k]] || []).push(nomRanura(k)+(noms[pid] ? " · "+noms[pid] : ""));
+    });
+  });
+}
+function vivaDe(it){ return (it && LIVE[it.uid]) || 0; }
+
+/* Treu grams de la bobina oberta. Si no n'hi ha prou i en queden de
+   precintades, n'obre una; si no en queden, esgotada. Com el registre. */
+function descompta(it,g){
+  var nominal = nominalOf(it), qt = qtyOf(it);
+  var rest = Number(it.pes_restant_g);
+  if(it.pes_restant_g==null || !isFinite(rest)) rest = qt ? nominal : 0;
+  rest -= g;
+  while(rest<=0 && qt>1){ qt -= 1; rest += nominal; }
+  if(rest<0) rest = 0;
+  if(rest<=0 && qt<=1) qt = 0;
+  it.quantitat = qt;
+  it.pes_restant_g = Math.round(rest*10)/10;
+  it.percent_restant = Math.round(it.pes_restant_g/nominal*100);
+  if(qt===0){ it.pes_restant_g = 0; it.percent_restant = 0; it.comprar = true; }
+}
+function aplicaConsums(){
+  if(!IMP || !Array.isArray(IMP.consums)) return;
+  normConsum();
+  var total = 0, canvi = false, hiSon = {};
+  IMP.consums.forEach(function(c){
+    if(!c || !c.id) return;
+    hiSon[c.id] = 1;
+    if(!c.final || fetDe(c)) return;
+    var uid = bobinaDe(c);
+    if(!uid) return;                 /* espera que em diguis de quina bobina era */
+    var it = byUid(uid), g = Number(c.g)||0;
+    if(it && g>0){ descompta(it,g); total += g; }
+    consum.aplicats[c.id] = {t:Date.now(), uid:uid, g:g};
+    canvi = true;
+  });
+  /* el que l'script ja ha llençat del seu fitxer i fa temps que es va descomptar */
+  var vell = Date.now() - 150*86400000;
+  Object.keys(consum.aplicats).forEach(function(id){
+    var a = consum.aplicats[id];
+    if(!hiSon[id] && !(a && a.t>vell)){ delete consum.aplicats[id]; delete consum.assignats[id]; canvi = true; }
+  });
+  if(!canvi) return;
+  recalcViu(); persist();
+  if(total>0) toast("He descomptat "+fmtG(total)+" de les impressions acabades");
+}
+
+function programaImp(){
+  clearTimeout(impT);
+  var enMarxa = impLlista().some(function(p){ return estatDe(p)[1]==="on"; });
+  impT = setTimeout(carregaImpressores, enMarxa ? 45000 : 180000);
+}
+function carregaImpressores(){
+  if(typeof gToken==="undefined" || !gToken || typeof driveFindOrCreate!=="function"){ renderImpressores(); return; }
+  if(document.visibilityState==="hidden"){ programaImp(); return; }
+  impUlt = Date.now();
+  var buit = JSON.stringify({versio:1, impressores:{}, consums:[]});
+  (IMP_ID ? Promise.resolve(IMP_ID) : driveFindOrCreate(IMP_NOM, "application/json", buit))
+    .then(function(id){ IMP_ID = id; return driveLoad(id); })
+    .then(function(d){
+      IMP = (d && typeof d==="object") ? d : {};
+      try{ localStorage.setItem(LS_IMPCACHE, JSON.stringify(IMP)); }catch(e){}
+      recalcViu();
+      renderAll();
+      aplicaConsums();
+    })
+    .catch(function(e){ if(e && e.status===404) IMP_ID = null; })
+    .then(programaImp);
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="visible" && Date.now()-impUlt>20000) carregaImpressores();
+});
+
+/* posa una bobina a una ranura (o la treu, amb uid buit) */
+function carrega(pid, ranura, uid){
+  normConsum();
+  if(!carregades[pid]) carregades[pid] = {};
+  var it = uid ? byUid(uid) : null, tret = "";
+  /* una bobina només pot ser a un lloc, si no és que en tens més d'una d'iguals */
+  if(it && qtyOf(it)<=1){
+    Object.keys(carregades).forEach(function(p){
+      var r = carregades[p] || {};
+      Object.keys(r).forEach(function(k){
+        if(r[k]===uid && !(p===pid && k===ranura)){ delete r[k]; tret = nomRanura(k); }
+      });
+    });
+  }
+  if(uid) carregades[pid][ranura] = uid; else delete carregades[pid][ranura];
+  /* si ara mateix s'imprimeix d'aquesta ranura sense bobina, els grams hi van */
+  if(uid) consumsDe().forEach(function(c){
+    if(!c.final && c.impressora===pid && c.ranura===ranura && !bobinaDe(c)) consum.assignats[c.id] = uid;
+  });
+  recalcViu(); persist();
+  if(tret) toast("L'he treta de "+tret+": una bobina només pot ser a un lloc");
+}
+
+function opcionsBobina(sel, buida){
+  var llista = items.filter(function(it){ return qtyOf(it)>0 || it.uid===sel; }).slice().sort(function(a,b){
+    return String(a.material).localeCompare(String(b.material)) || String(nomColor(a)).localeCompare(String(nomColor(b)),"ca");
+  });
+  return '<option value="">'+esc(buida)+'</option>'+llista.map(function(it){
+    var g = obertaG(it);
+    return '<option value="'+esc(it.uid)+'"'+(it.uid===sel?' selected':'')+'>'+
+      esc(nomBobina(it)+(g!=null ? " ("+fmtG(g)+")" : ""))+'</option>';
+  }).join("");
+}
+
+function renderViu(){
+  var box = $("viu"); if(!box) return;
+  var ps = impLlista().filter(imprimeix);
+  if(!ps.length){ box.hidden = true; box.innerHTML = ""; return; }
+  box.innerHTML = ps.map(function(p,i){
+    var txt = enCurs(p).map(function(c){
+      var uid = bobinaDe(c), it = uid ? byUid(uid) : null;
+      return fmtG(c.g)+" "+deNom(it ? nomColor(it) : "una ranura sense bobina");
+    }).join(" + ");
+    return '<div class="viu-linia"><span class="pulsa"></span><b>'+esc(p.nom)+'</b>'+
+      '<span>'+esc(estatDe(p)[0].toLowerCase())+' · '+Math.round(p.progres||0)+'%</span>'+
+      (txt ? '<span class="note">porta '+esc(txt)+'</span>' : '')+
+      (i===0 ? '<button class="btn" type="button" data-goto-imp>Impressores</button>' : '')+'</div>';
+  }).join("");
+  box.hidden = false;
+  var b = box.querySelector("[data-goto-imp]");
+  if(b) b.onclick = function(){ go("impressores"); window.scrollTo(0,0); };
+}
+
+function renderImpressores(){
+  var box = $("imp-llista"); if(!box) return;
+  var ps = impLlista(), h = "";
+  if(!ps.length){
+    var senseSessio = (typeof gToken==="undefined" || !gToken);
+    h = '<div class="empty-state"><b>Encara no ha arribat res del Home Assistant</b>'+
+      (senseSessio
+        ? "Per veure les impressores cal entrar amb el compte de Google: l'estat arriba a través del Drive."
+        : "Quan el Home Assistant enviï l'estat d'alguna impressora, aquí podràs dir quina bobina hi ha a cada ranura. Els passos són a sota.")+
+      '</div>';
+    $("imp-ajuda").open = true;
+  }
+  ps.forEach(function(p){
+    var e = estatDe(p), viu = imprimeix(p);
+    var perRanura = {}; enCurs(p).forEach(function(c){ perRanura[c.ranura] = c; });
+    var callat = viu && (Date.now()-Date.parse(p.vist||"")) > 12*60000;
+    h += '<div class="imp" data-imp="'+esc(p.id)+'"><div class="imp-cap"><b>'+esc(p.nom||p.id)+'</b>'+
+      '<span class="estat '+e[1]+'">'+esc(e[0])+(viu ? ' · '+Math.round(p.progres||0)+'%' : '')+'</span>'+
+      '<span class="note">'+esc(haFa(p.vist))+'</span></div>';
+    if(callat) h += '<div class="avis">El Home Assistant no diu res d\'aquesta impressora des de '+esc(quan(p.vist))+
+      '. Si el servidor s\'ha penjat, el que porta gastat no s\'actualitza.</div>';
+    if(viu && !Object.keys(p.pesos||{}).length) h += '<div class="avis">Imprimeix, però el Home Assistant no envia el pes de la peça i sense això no puc restar res. Mira que el sensor de pes de la impressió tingui valor.</div>';
+    var r = carregades[p.id] || {};
+    ranuresDe(p).forEach(function(k){
+      var c = perRanura[k], uid = r[k] || "", it = uid ? byUid(uid) : null;
+      h += '<div class="ranura"><span class="rn">'+esc(nomRanura(k))+'</span>'+
+        '<span class="sw" style="background:'+(it ? esc(gradCss(it)) : 'transparent')+'"></span>'+
+        '<select data-r="'+esc(k)+'" aria-label="Bobina a '+esc(nomRanura(k))+'">'+opcionsBobina(uid,"— buida —")+'</select>'+
+        '<span class="g">'+(c ? esc(fmtG(c.g)) : '')+'</span></div>';
+      if(c && !bobinaDe(c)) h += '<div class="avis">Imprimeix de '+esc(nomRanura(k))+' i no hi ha cap bobina triada: tria-la i els grams hi aniran.</div>';
+    });
+    var n = amsDe(p.id);
+    h += '<div class="imp-peu">Unitats AMS <select data-ams aria-label="Unitats AMS">'+[0,1,2,3,4].map(function(i){
+      return '<option'+(i===n?' selected':'')+'>'+i+'</option>'; }).join("")+'</select></div></div>';
+  });
+  box.innerHTML = h;
+  Array.prototype.forEach.call(box.querySelectorAll(".imp"), function(el){
+    var pid = el.dataset.imp;
+    Array.prototype.forEach.call(el.querySelectorAll("select[data-r]"), function(s){
+      s.onchange = function(){ carrega(pid, s.dataset.r, s.value||null); };
+    });
+    var a = el.querySelector("select[data-ams]");
+    if(a) a.onchange = function(){
+      if(!settings.ams || typeof settings.ams!=="object") settings.ams = {};
+      settings.ams[pid] = parseInt(a.value,10)||0;
+      persist();
+    };
+  });
+  renderHist();
+}
+
+function renderHist(){
+  var box = $("imp-hist"), t = $("imp-hist-t"); if(!box) return;
+  var grups = {}, ordre = [];
+  consumsDe().forEach(function(c){
+    if(!grups[c.impressio]){ grups[c.impressio] = []; ordre.push(c.impressio); }
+    grups[c.impressio].push(c);
+  });
+  ordre.sort(function(a,b){ return String(grups[b][0].inici||"").localeCompare(String(grups[a][0].inici||"")); });
+  ordre = ordre.slice(0,12);
+  t.hidden = !ordre.length;
+  var COM = {finish:"acabada", failed:"aturada a mitges", idle:"parada a mitges", nova:"tallada per una altra"};
+  box.innerHTML = ordre.map(function(k){
+    var cs = grups[k], c0 = cs[0], oberta = cs.some(function(c){ return !c.final; });
+    var tot = 0, eur = 0, totsAmbPreu = true;
+    var linies = cs.map(function(c){
+      var uid = bobinaDe(c), it = uid ? byUid(uid) : null, a = fetDe(c), g = Number(c.g)||0;
+      var e = (uid && !(a && a.no)) ? eurDe(uid,g) : null;
+      tot += g; if(e!=null) eur += e; else totsAmbPreu = false;
+      var qui, nota = "";
+      if(c.final && !uid && !a){
+        qui = '<select data-c="'+esc(c.id)+'">'+opcionsBobina("","De quina bobina era?")+
+          '<option value="__no">No és de l\'inventari</option></select>';
+      } else {
+        qui = '<span>'+esc(it ? nomBobina(it) : (uid ? "una bobina que ja no hi és" : "sense bobina"))+'</span>';
+        if(a && a.no) nota = "no és de l'inventari";
+        else if(a) nota = "descomptat";
+        else if(!c.final) nota = "s'està restant";
+      }
+      return '<div class="hist-l"><span class="note rn">'+esc(nomRanura(c.ranura))+'</span>'+qui+
+        (nota ? '<span class="note">· '+esc(nota)+'</span>' : '')+
+        '<span class="hg">'+esc(fmtG(g))+(e!=null ? ' <span class="note">'+esc(fmtEur(e))+'</span>' : '')+'</span></div>';
+    }).join("");
+    return '<div class="hist"><div class="hist-cap"><b>'+esc(c0.nomImpressora||c0.impressora)+'</b>'+
+      '<span class="note">'+esc(quan(c0.inici))+' · '+esc(oberta ? "en curs" : (COM[c0.com]||"acabada"))+'</span>'+
+      '<span class="spacer"></span><span>'+esc(fmtG(tot))+(totsAmbPreu && eur>0 ? ' · '+esc(fmtEur(eur)) : '')+'</span></div>'+
+      linies+'</div>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("select[data-c]"), function(s){
+    s.onchange = function(){
+      if(!s.value) return;
+      normConsum();
+      if(s.value==="__no"){ consum.aplicats[s.dataset.c] = {t:Date.now(), no:1}; recalcViu(); persist(); return; }
+      consum.assignats[s.dataset.c] = s.value;
+      aplicaConsums();
+    };
+  });
+}
+
+function renderAll(){ renderHeader(); renderViu(); renderSacaba(); renderGrid(); renderColors(); renderMarques(); renderBuy(); renderImpressores(); }
 
 /* ---------------- editor ---------------- */
 var edColors=[];
@@ -1786,9 +2179,10 @@ $("copy-prompt").onclick=function(){
 };
 
 /* ---------------- navegació ---------------- */
-var VIEWS=["inventari","colors","marques","comprar","importa","prompt"];
+var VIEWS=["inventari","impressores","colors","marques","comprar","importa","prompt"];
 function go(v){
   view=v;
+  if(v==="impressores" && Date.now()-impUlt>20000) carregaImpressores();
   VIEWS.forEach(function(k){ $("view-"+k).hidden = (k!==v); });
   document.querySelectorAll("nav button").forEach(function(b){
     b.setAttribute("aria-selected", String(b.dataset.view===v));
@@ -2400,11 +2794,14 @@ function bootApp(){
   $("tol-val").textContent=tolLabel();
   $("bymat").checked=settings.bymat;
   $("minall").value=settings.min;
+  normConsum(); recalcViu();
   renderAll();
   carregaDtes();
   carregaDeCami();
   connectDb();
   connectCaps();
+  aplicaConsums();
+  carregaImpressores();
 }
 
 var ZCFG = {
@@ -2422,19 +2819,30 @@ var ZCFG = {
   refreshRemote: function(d){
     var r = d && d.items;
     if(!Array.isArray(r) || !r.length) return false;
-    if(JSON.stringify(r)===JSON.stringify(items)) return false;
+    /* les bobines i el que se n'ha descomptat van plegats: si se'n refresca
+       una cosa i l'altra no, una impressió es descomptaria dues vegades */
+    var ara = JSON.stringify([items, carregades, consum]);
+    var nou = JSON.stringify([r, d.carregades||carregades, d.consum||consum]);
+    if(ara===nou) return false;
     items = JSON.parse(JSON.stringify(r));
+    if(d.carregades && typeof d.carregades==="object") carregades = JSON.parse(JSON.stringify(d.carregades));
+    if(d.consum && typeof d.consum==="object") consum = JSON.parse(JSON.stringify(d.consum));
+    normConsum(); recalcViu();
     saveLocal(); renderAll();
+    aplicaConsums();
     return true;
   },
   jsonName: "zenkai3d-inventari.json",
   csvName:  "zenkai3d-inventari.csv",
   buildCSV: function(){ return buildCSV(); },
-  getPayload: function(){ return {items:items, settings:settings, updatedAt:new Date().toISOString()}; },
+  getPayload: function(){ return {items:items, settings:settings, carregades:carregades, consum:consum, updatedAt:new Date().toISOString()}; },
   applyPayload: function(d){
     loadLocal();
     var had=false;
     if(Array.isArray(d.items) && d.items.length){ items=d.items; had=true; }
+    if(d.carregades && typeof d.carregades==="object") carregades=d.carregades;
+    if(d.consum && typeof d.consum==="object") consum=d.consum;
+    normConsum();
     if(d.settings) zdeepMerge(settings,d.settings);
     saveLocal();
     return had;
@@ -2445,11 +2853,14 @@ var ZCFG = {
     $("tol-val").textContent=tolLabel();
     $("bymat").checked=settings.bymat;
     $("minall").value=settings.min;
+    normConsum(); recalcViu();
     renderAll();
     carregaDtes();
     carregaDeCami();
     connectDb();
     connectCaps();
+    aplicaConsums();
+    carregaImpressores();
   }
 };
 
