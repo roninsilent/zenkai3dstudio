@@ -14,7 +14,7 @@ impressora ──MQTT i FTPS (xarxa local)──▶ pont ──POST──▶ App
 
 ## Posar-lo en marxa
 
-1. **L'Apps Script.** A script.google.com, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi `apps-script.gs`. A la configuració del projecte, afegeix-hi la propietat `CLAU` amb una contrasenya llarga. Publica'l com a aplicació web (s'executa com a tu; hi pot accedir qualsevol persona) i copia l'adreça que acaba en `/exec`.
+1. **L'Apps Script.** A script.google.com, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi `apps-script.gs`. Publica'l com a aplicació web (s'executa com a tu; hi pot accedir qualsevol persona) i copia l'adreça que acaba en `/exec`. No cal posar-hi cap clau: el pont en genera una (`clau` a la seva configuració) i l'script es queda la primera que li arriba. Per lligar-lo a un pont nou, esborra la propietat `CLAU` del projecte.
 2. **L'inventari.** Obre'l un cop amb la sessió de Google: crea `zenkai3d-impressores.json` al Drive. L'Apps Script no el crea mai, perquè l'inventari només veu els fitxers que ha fet ell.
 3. **La màquina.** A la consola del Proxmox:
    ```
@@ -22,8 +22,8 @@ impressora ──MQTT i FTPS (xarxa local)──▶ pont ──POST──▶ App
    ```
    Crea un contenidor Debian 12 (1 nucli, 512 MB, 4 GB), l'engega amb el Proxmox i hi instal·la el pont. En acabar diu l'adreça. A casa també respon com a `zenkai-pont.local`. Per triar-li una IP fixa, posa-la davant de l'ordre: `IP=192.168.88.95/24 GW=192.168.88.1 bash -c "$(wget …)"` (mira abans que estigui lliure). En una Raspberry Pi o qualsevol Debian, en canvi: `git clone` del repositori i `sudo bash pont/instal-la.sh`.
 4. **La web de gestió**, a `http://IP-DE-LA-MÀQUINA:8080`:
-   - Afegeix cada impressora amb la IP, el número de sèrie i el codi d'accés (són a la pantalla de la impressora).
-   - Enganxa-hi l'adreça de l'Apps Script amb `?clau=LA_CLAU` al final.
+   - Enganxa-hi l'adreça de l'Apps Script.
+   - Les impressores de la xarxa surten soles (el pont escolta els seus anuncis): prem «Afegeix-la» i escriu-hi el codi d'accés de la pantalla. Si el router els canvia la IP, el pont la segueix.
    - Prem «Envia l'estat ara»: a l'inventari, a la pestanya Impressores, hi han d'aparèixer.
 5. Tria quina bobina de l'inventari hi ha a cada ranura, a la web del pont o a l'inventari: van al mateix lloc, i de cada ranura guanya el canvi més nou. El botó «Obre l'inventari» porta directament a la pestanya Impressores, i l'inventari enllaça a la web del pont.
 

@@ -34,7 +34,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from bambu import Impressora  # noqa: E402
 
-VERSIO = "1.1"
+VERSIO = "1.2"
 # segons mínims entre dos enviaments mentre imprimeix (la peça avança a poc a poc)
 INTERVAL_MIN = float(os.environ.get("ZP_INTERVAL", "20"))
 INVENTARI = "https://roninsilent.github.io/zenkai3dstudio/inventari.html"
@@ -69,8 +69,16 @@ class Config:
         if os.path.exists(self.cami):
             with open(self.cami, encoding="utf-8") as f:
                 self.d.update(json.load(f))
+        canvi = False
         if not self.d.get("secret"):
             self.d["secret"] = secrets.token_hex(24)
+            canvi = True
+        if not self.d.get("clau"):
+            # la clau amb què el pont es presenta a l'Apps Script: no cal que
+            # l'escrigui ningú, l'script es queda la primera que li arriba
+            self.d["clau"] = secrets.token_urlsafe(24)
+            canvi = True
+        if canvi:
             self.desa()
 
     def desa(self):
@@ -132,7 +140,70 @@ def amaga_url(url):
     cami = p.path
     if len(cami) > 28:
         cami = cami[:18] + "…" + cami[-8:]
-    return "%s://%s%s%s" % (p.scheme, p.netloc, cami, "?clau=••••" if "clau=" in (p.query or "") else "")
+    return "%s://%s%s" % (p.scheme, p.netloc, cami)
+
+
+def amb_clau(url, clau):
+    """L'adreça de l'Apps Script amb la clau del pont, si no en porta cap."""
+    if not url or "clau=" in url:
+        return url
+    return url + ("&" if "?" in url else "?") + "clau=" + urllib.parse.quote(clau)
+
+
+# ---------------------------------------------------------------- impressores a la xarxa
+
+MODELS = {"BL-P001": "X1 Carbon", "BL-P002": "X1", "C13": "X1E", "C11": "P1P", "C12": "P1S",
+          "N1": "A1 mini", "N2S": "A1", "O1D": "H2D", "O1S": "H2S", "N7": "P2S"}
+
+
+class Descobridor(threading.Thread):
+    """Les Bambu anuncien a la xarxa qui són (SSDP pel port 2021): IP, número
+    de sèrie, model i nom. Així no cal buscar-ho a la pantalla."""
+
+    def __init__(self, registre, port=2021):
+        super().__init__(daemon=True)
+        self.registre = registre
+        self.port = port
+        self.vistes = {}
+        self.lock = threading.Lock()
+
+    def run(self):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("", self.port))
+        except OSError as e:
+            self.registre("No puc escoltar els anuncis de les impressores (port %d): %s" % (self.port, e), "error")
+            return
+        while True:
+            try:
+                dades, origen = s.recvfrom(4096)
+            except OSError:
+                time.sleep(5)
+                continue
+            self.llegeix(dades.decode("utf-8", "replace"), origen[0])
+
+    def llegeix(self, text, ip_origen):
+        caps = {}
+        for linia in text.split("\r\n"):
+            k, _, v = linia.partition(":")
+            if v:
+                caps[k.strip().lower()] = v.strip()
+        serial = caps.get("usn", "")
+        if not serial or "bambu" not in text.lower():
+            return
+        model = caps.get("devmodel.bambu.com", "")
+        with self.lock:
+            self.vistes[serial] = {
+                "serial": serial, "ip": caps.get("location") or ip_origen,
+                "nom": caps.get("devname.bambu.com") or serial,
+                "model": MODELS.get(model, model), "t": time.time(),
+            }
+
+    def llista(self):
+        ara = time.time()
+        with self.lock:
+            return [dict(v) for v in self.vistes.values() if ara - v["t"] < 900]
 
 
 # ---------------------------------------------------------------- el pont
@@ -161,6 +232,8 @@ class Pont:
         self.envia = {"ok": None, "error": None, "intent": None, "ok_t": None}
         self.arrencat = time.time()
         self._feines_t = 0
+        self.descobridor = Descobridor(registre)
+        self.descobridor.start()
         feines = config.feines()
         for cfg in config.d["impressores"]:
             self._engega(cfg, feines.get(cfg["serial"]))
@@ -243,6 +316,7 @@ class Pont:
             self.desperta.clear()
             ara = time.time()
             self._desa_feines(ara)
+            self._segueix_ips()
             if espera_error and ara < espera_error:
                 continue
             url = self.config.d.get("apps_script")
@@ -316,7 +390,7 @@ class Pont:
         self.envia["intent"] = time.time()
         resp = {}
         try:
-            req = urllib.request.Request(url, data=cos, method="POST",
+            req = urllib.request.Request(amb_clau(url, self.config.d.get("clau", "")), data=cos, method="POST",
                                          headers={"Content-Type": "application/json"})
             # L'Apps Script respon amb una redirecció cap a la resposta: urllib la segueix
             with urllib.request.urlopen(req, timeout=40) as r:
@@ -337,6 +411,22 @@ class Pont:
             error = str(getattr(e, "reason", e))
         self.envia.update(ok=False, error=error)
         return False, error, resp
+
+    def _segueix_ips(self):
+        """Si el router dona una altra IP a una impressora, la segueixo."""
+        for v in self.descobridor.llista():
+            with self.lock:
+                cfg = next((x for x in self.config.d["impressores"] if x["serial"] == v["serial"]), None)
+                if not cfg or not v.get("ip") or cfg.get("ip") == v["ip"]:
+                    continue
+                antiga, cfg["ip"] = cfg["ip"], v["ip"]
+                self.config.desa()
+                imp = self.impressores.pop(cfg["serial"], None)
+                feina = imp.feina_per_desar() if imp else None
+                if imp:
+                    imp.atura()
+                self._engega(cfg, feina)
+            self.registre("%s ha canviat d'IP: %s → %s" % (cfg.get("nom"), antiga, v["ip"]))
 
     def _desa_feines(self, ara):
         if ara - self._feines_t < 20:
@@ -365,6 +455,9 @@ class Pont:
                               "codi": "••••" + x["codi"][-2:] if x.get("codi") else ""}
                              for x in d["impressores"]],
             "amb_contrasenya": bool(d.get("contrasenya")),
+            "trobades": sorted([v for v in self.descobridor.llista()
+                                if v["serial"] not in {x["serial"] for x in d["impressores"]}],
+                               key=lambda v: v["nom"]),
             "registre": self.registre.tot(),
         }
 
@@ -469,8 +562,6 @@ def fabrica(pont):
                     url = str(dades.get("url") or "").strip()
                     if url and not re.match(r"^https://script\.google(usercontent)?\.com/", url):
                         raise ValueError("Ha de ser l'adreça de l'Apps Script (https://script.google.com/…).")
-                    if url and "clau=" not in url:
-                        raise ValueError("A l'adreça hi falta ?clau=… amb la clau de l'script.")
                     config.d["apps_script"] = url
                     config.desa()
                     pont.enviat.clear()

@@ -10,8 +10,10 @@
 
    Va al compte zenkai3dstudio@gmail.com, publicat com a aplicació web:
      Executa com a: jo · Qui hi té accés: qualsevol persona.
-   A les propietats de l'script hi ha d'haver CLAU, la mateixa que porta
-   l'adreça que fa servir el pont (…/exec?clau=…).
+   La clau no l'escriu ningú: el pont en genera una i la porta a cada
+   crida (?clau=…). La primera que arriba es queda a les propietats de
+   l'script (CLAU) i a partir d'aquí només s'accepta aquella. Per lligar-lo
+   a un pont nou, esborra la propietat CLAU a la configuració del projecte.
 
    Regles del fitxer:
    - No el crea mai. El crea l'inventari, perquè amb drive.file l'app només
@@ -57,7 +59,7 @@ function doPost(e) {
     /* l'estat de les impressores */
     var fitxers = totsElsFitxers(NOM_IMPRESSORES);
     if (!fitxers.length) {
-      return resposta({ ok: false, error: "Encara no hi ha " + NOM_IMPRESSORES +
+      return resposta({ ok: false, inventari: resumInventari(inv), error: "Encara no hi ha " + NOM_IMPRESSORES +
         ": obre l'inventari un cop amb el compte de Google i el crearà." });
     }
     var dades = llegeixElMesNou(fitxers) || {};
@@ -283,8 +285,16 @@ function num(v) {
 /* ---------------- Drive i resposta ---------------- */
 
 function clauBona(e) {
-  var clau = PropertiesService.getScriptProperties().getProperty('CLAU');
-  return !!(clau && e && e.parameter && e.parameter.clau === clau);
+  var props = PropertiesService.getScriptProperties();
+  var clau = props.getProperty('CLAU');
+  var donada = e && e.parameter ? String(e.parameter.clau || '') : '';
+  if (!clau) {
+    /* la primera clau prou llarga que arriba és la del pont */
+    if (donada.length < 24) return false;
+    props.setProperty('CLAU', donada);
+    return true;
+  }
+  return donada === clau;
 }
 
 function totsElsFitxers(nom) {

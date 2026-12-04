@@ -103,6 +103,7 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
 <div id="impressores"></div>
 
 <h2 id="t-form">Afegeix una impressora</h2>
+<div id="trobades"></div>
 <form class="card" id="f-imp">
   <input type="hidden" id="i-antic">
   <div class="camps">
@@ -111,7 +112,7 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
     <label>Número de sèrie<input id="i-serial" placeholder="01P00A000000000" autocapitalize="characters" required></label>
     <label>Codi d'accés<input id="i-codi" placeholder="8 caràcters" autocomplete="off"></label>
   </div>
-  <p class="ajuda">Tot surt de la pantalla de la impressora. El codi d'accés i la IP són a la configuració de la xarxa (WLAN o «LAN only»); el número de sèrie, a la informació de l'aparell. Fixa la IP al router perquè no canviï.</p>
+  <p class="ajuda">Les impressores de la xarxa surten soles a sobre: prem «Afegeix-la» i només caldrà el codi d'accés, que és a la pantalla de la impressora, a la configuració de la xarxa (WLAN o «LAN only»). Si el router li canvia la IP, el pont la segueix.</p>
   <div class="accions">
     <button class="btn primary" type="submit" id="i-desa">Afegeix-la</button>
     <button class="btn" type="button" id="i-cancel" hidden>Cancel·la</button>
@@ -120,7 +121,7 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
 
 <h2>Connexió amb l'inventari</h2>
 <form class="card" id="f-as">
-  <label>Adreça de l'Apps Script<input id="a-url" placeholder="https://script.google.com/macros/s/…/exec?clau=…" autocomplete="off"></label>
+  <label>Adreça de l'Apps Script<input id="a-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
   <p class="ajuda" id="a-ara"></p>
   <div class="accions">
     <button class="btn primary" type="submit">Desa l'adreça</button>
@@ -244,6 +245,17 @@ function pinta(){
     api("/api/impressora/esborra",{serial:b.dataset.del}).then(function(){ toast("Treta"); carrega(); });
   }; });
 
+  var tr=E.trobades||[], bt=$("trobades");
+  bt.innerHTML = tr.length ? '<div class="card"><div class="sub" style="margin-bottom:4px">A la xarxa n\'hi ha '+(tr.length===1?'una que encara no és al pont':tr.length+' que encara no són al pont')+':</div>'+
+    tr.map(function(v){
+      return '<div class="r"><span><b>'+esc(v.nom)+'</b> <span class="sub">'+esc(v.model||"")+' · '+esc(v.ip)+' · '+esc(v.serial)+'</span></span>'+
+        '<span class="g"><button class="btn" type="button" data-afegeix="'+esc(v.serial)+'">Afegeix-la</button></span></div>';
+    }).join("")+'</div>' : '';
+  Array.prototype.forEach.call(bt.querySelectorAll("[data-afegeix]"),function(b){ b.onclick=function(){
+    var v=tr.filter(function(x){ return x.serial===b.dataset.afegeix; })[0]; if(!v) return;
+    netejaForm(); $("i-nom").value=v.nom; $("i-ip").value=v.ip; $("i-serial").value=v.serial;
+    $("i-codi").focus(); toast("Escriu-hi el codi d'accés de la pantalla de la impressora");
+  }; });
   $("a-ara").textContent = E.apps_script ? "Ara: "+E.apps_script : "Encara no hi ha cap adreça: sense això, el pont no pot escriure a l'inventari.";
   $("p-ara").textContent = E.amb_contrasenya ? "Ara la web demana contrasenya." : "Ara la web no demana contrasenya: qualsevol de la xarxa de casa la pot obrir.";
   $("p-surt").hidden = !E.amb_contrasenya;
