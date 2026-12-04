@@ -504,22 +504,22 @@ details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
 
 <section id="view-impressores" hidden>
   <h2>Què hi ha a cada impressora</h2>
-  <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, el Home Assistant avisa cada vegada que la peça avança i aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
+  <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, el pont de casa avisa cada vegada que la peça avança i aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
   <div id="imp-llista"></div>
   <h2 id="imp-hist-t" hidden>Últimes impressions</h2>
   <div id="imp-hist"></div>
   <details class="ajuda" id="imp-ajuda">
-    <summary>Com es connecta amb el Home Assistant</summary>
+    <summary>Com es connecta amb les impressores</summary>
     <ol class="passos">
-      <li>Obre aquesta pàgina amb la sessió de Google: crea al Drive el fitxer <code>zenkai3d-impressores.json</code>, que és on escriurà el Home Assistant.</li>
-      <li>A <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi el codi de <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/ha/inventari-apps-script.gs" target="_blank" rel="noopener">inventari-apps-script.gs</a>.</li>
-      <li>A la configuració del projecte, afegeix-hi la propietat de l'script <code>CLAU</code> amb una contrasenya llarga que t'inventis.</li>
+      <li>Obre aquesta pàgina amb la sessió de Google: crea al Drive el fitxer <code>zenkai3d-impressores.json</code>, que és on escriu el pont.</li>
+      <li>A <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi el codi de <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/apps-script.gs" target="_blank" rel="noopener">apps-script.gs</a>. A la configuració del projecte, afegeix-hi la propietat <code>CLAU</code> amb una contrasenya llarga que t'inventis.</li>
       <li>Publica'l com a aplicació web: que s'executi com a tu i que hi pugui accedir qualsevol persona. Copia l'adreça que acaba en <code>/exec</code>.</li>
-      <li>Al Home Assistant, a <code>secrets.yaml</code>, posa <code>zenkai_inventari_url: "…/exec?clau=LA_CLAU"</code>, i a <code>configuration.yaml</code> el <code>rest_command</code> que hi ha al final del blueprint. Reinicia'l.</li>
-      <li>Importa el blueprint amb l'adreça <code>https://github.com/roninsilent/zenkai3dstudio/blob/main/ha/zenkai-inventari.yaml</code> i fes-ne una automatització per impressora, triant-hi els sensors d'estat, progrés i pes de la impressió.</li>
-      <li>Per comprovar-ho, obre al navegador l'adreça de l'script amb el <code>?clau=…</code>: diu quines impressores ha vist i quan.</li>
+      <li>A la consola del Proxmox, crea la màquina del pont: <code>bash -c "$(wget -qO- https://raw.githubusercontent.com/roninsilent/zenkai3dstudio/main/pont/crea-lxc.sh)"</code>. En acabar, et diu l'adreça de la web de gestió.</li>
+      <li>A la web de gestió, afegeix-hi cada impressora (IP, número de sèrie i codi d'accés, de la pantalla de la impressora) i enganxa-hi l'adreça de l'Apps Script amb <code>?clau=LA_CLAU</code> al final.</li>
+      <li>Prem «Envia l'estat ara» a la web de gestió: les impressores apareixen aquí i ja pots dir quina bobina hi ha a cada ranura.</li>
       <li>Si a més apuntes les impressions al registre, apaga-hi el descompte automàtic: si no, la mateixa peça sortiria dues vegades de la bobina.</li>
     </ol>
+    <p class="note">Més detalls a <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/LLEGEIX-M.md" target="_blank" rel="noopener">pont/LLEGEIX-M.md</a>.</p>
   </details>
 </section>
 
@@ -1632,8 +1632,8 @@ function renderSacaba(){
 }
 
 /* ---------------- impressores ----------------
-   El Home Assistant envia l'estat de cada impressora a un Apps Script, que
-   l'escriu a zenkai3d-impressores.json (vegeu la carpeta ha/ del repositori).
+   El pont de casa (pont/ al repositori) envia l'estat de cada impressora a un
+   Apps Script, que l'escriu a zenkai3d-impressores.json.
    Aquí només el llegeixo. Mentre una peça s'imprimeix, el que porta gastat es
    resta a la vista de la bobina que hi ha a la ranura; quan acaba, es
    descompta de debò i s'apunta a consum.aplicats. Això viatja amb les bobines
@@ -1848,10 +1848,10 @@ function renderImpressores(){
   var ps = impLlista(), h = "";
   if(!ps.length){
     var senseSessio = (typeof gToken==="undefined" || !gToken);
-    h = '<div class="empty-state"><b>Encara no ha arribat res del Home Assistant</b>'+
+    h = '<div class="empty-state"><b>Encara no ha arribat res de les impressores</b>'+
       (senseSessio
         ? "Per veure les impressores cal entrar amb el compte de Google: l'estat arriba a través del Drive."
-        : "Quan el Home Assistant enviï l'estat d'alguna impressora, aquí podràs dir quina bobina hi ha a cada ranura. Els passos són a sota.")+
+        : "Quan el pont enviï l'estat d'alguna impressora, aquí podràs dir quina bobina hi ha a cada ranura. Els passos són a sota.")+
       '</div>';
     $("imp-ajuda").open = true;
   }
@@ -1862,9 +1862,9 @@ function renderImpressores(){
     h += '<div class="imp" data-imp="'+esc(p.id)+'"><div class="imp-cap"><b>'+esc(p.nom||p.id)+'</b>'+
       '<span class="estat '+e[1]+'">'+esc(e[0])+(viu ? ' · '+Math.round(p.progres||0)+'%' : '')+'</span>'+
       '<span class="note">'+esc(haFa(p.vist))+'</span></div>';
-    if(callat) h += '<div class="avis">El Home Assistant no diu res d\'aquesta impressora des de '+esc(quan(p.vist))+
-      '. Si el servidor s\'ha penjat, el que porta gastat no s\'actualitza.</div>';
-    if(viu && !Object.keys(p.pesos||{}).length) h += '<div class="avis">Imprimeix, però el Home Assistant no envia el pes de la peça i sense això no puc restar res. Mira que el sensor de pes de la impressió tingui valor.</div>';
+    if(callat) h += '<div class="avis">El pont no diu res d\'aquesta impressora des de '+esc(quan(p.vist))+
+      '. Si la màquina del pont s\'ha aturat, el que porta gastat no s\'actualitza.</div>';
+    if(viu && !Object.keys(p.pesos||{}).length) h += '<div class="avis">Imprimeix, però encara no sé quant pesa la peça i sense això no puc restar res. El pont el treu del fitxer que hi ha a la impressora: a la seva web de gestió hi diu si l\'ha trobat.</div>';
     var r = carregades[p.id] || {};
     ranuresDe(p).forEach(function(k){
       var c = perRanura[k], uid = r[k] || "", it = uid ? byUid(uid) : null;

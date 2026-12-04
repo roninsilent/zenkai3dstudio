@@ -1,15 +1,17 @@
 /* ------------------------------------------------------------------
-   Zenkai3D · el pont entre el Home Assistant i l'inventari de filament.
+   Zenkai3D · la bústia entre les impressores i l'inventari de filament.
 
-   El Home Assistant no pot escriure al Drive i l'inventari (una pàgina de
-   GitHub) no pot parlar amb el Home Assistant de casa. Aquest script fa de
-   bústia: el HA li envia l'estat de cada impressora amb un POST i ell
-   l'escriu a zenkai3d-impressores.json, que l'inventari llegeix.
+   El pont de casa (pont/pont.py) sap què fan les impressores però no pot
+   escriure al Drive amb els permisos de l'inventari, i l'inventari (una
+   pàgina de GitHub) no pot parlar amb res de casa. Aquest script fa de
+   bústia: el pont li envia l'estat de cada impressora amb un POST i ell
+   l'escriu a zenkai3d-impressores.json, que l'inventari llegeix. (El
+   blueprint de ha/ fa el mateix des del Home Assistant, si mai cal.)
 
    Va al compte zenkai3dstudio@gmail.com, publicat com a aplicació web:
      Executa com a: jo · Qui hi té accés: qualsevol persona.
    A les propietats de l'script hi ha d'haver CLAU, la mateixa que porta
-   l'adreça que fa servir el HA (…/exec?clau=…).
+   l'adreça que fa servir el pont (…/exec?clau=…).
 
    Regles del fitxer:
    - No el crea mai. El crea l'inventari, perquè amb drive.file l'app només

@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+"""Zenkai3D · el pont de les impressores.
+
+Escolta les impressores Bambu Lab per la xarxa local i, mentre imprimeixen,
+envia a l'Apps Script de l'inventari l'estat, el progrés per capes i els grams
+de la peça repartits per ranura. L'Apps Script ho escriu al Drive i
+l'inventari ho llegeix. Té una web de gestió per afegir-hi impressores i veure
+què fan.
+
+Només fa servir la biblioteca estàndard de Python 3.9 o més nou.
+
+  python3 pont.py --dades /var/lib/zenkai-pont --port 8080
+"""
+
+import argparse
+import collections
+import hashlib
+import hmac
+import http.server
+import json
+import os
+import re
+import secrets
+import socketserver
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+from bambu import Impressora  # noqa: E402
+
+VERSIO = "1.0"
+# segons mínims entre dos enviaments mentre imprimeix (la peça avança a poc a poc)
+INTERVAL_MIN = float(os.environ.get("ZP_INTERVAL", "20"))
+INVENTARI = "https://roninsilent.github.io/zenkai3dstudio/inventari.html"
+
+
+# ---------------------------------------------------------------- registre
+
+class Registre:
+    def __init__(self, n=300):
+        self.linies = collections.deque(maxlen=n)
+        self.lock = threading.Lock()
+
+    def __call__(self, text, nivell="info"):
+        with self.lock:
+            self.linies.append({"t": time.time(), "text": text, "nivell": nivell})
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), nivell.upper(), text, flush=True)
+
+    def tot(self, n=80):
+        with self.lock:
+            return list(self.linies)[-n:][::-1]
+
+
+# ---------------------------------------------------------------- configuració
+
+class Config:
+    def __init__(self, carpeta):
+        self.carpeta = carpeta
+        self.cami = os.path.join(carpeta, "config.json")
+        self.cami_feines = os.path.join(carpeta, "feines.json")
+        self.lock = threading.Lock()
+        self.d = {"impressores": [], "apps_script": "", "contrasenya": "", "secret": ""}
+        if os.path.exists(self.cami):
+            with open(self.cami, encoding="utf-8") as f:
+                self.d.update(json.load(f))
+        if not self.d.get("secret"):
+            self.d["secret"] = secrets.token_hex(24)
+            self.desa()
+
+    def desa(self):
+        with self.lock:
+            os.makedirs(self.carpeta, exist_ok=True)
+            tmp = self.cami + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.d, f, ensure_ascii=False, indent=2)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, self.cami)
+
+    def feines(self):
+        try:
+            with open(self.cami_feines, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def desa_feines(self, feines):
+        tmp = self.cami_feines + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(feines, f, ensure_ascii=False)
+            os.replace(tmp, self.cami_feines)
+        except OSError:
+            pass
+
+
+def hash_contrasenya(text, sal=None):
+    sal = sal or secrets.token_hex(8)
+    h = hashlib.pbkdf2_hmac("sha256", text.encode("utf-8"), sal.encode(), 200000).hex()
+    return sal + "$" + h
+
+
+def contrasenya_bona(text, desada):
+    try:
+        sal, _ = desada.split("$", 1)
+    except ValueError:
+        return False
+    return hmac.compare_digest(hash_contrasenya(text, sal), desada)
+
+
+def amaga_url(url):
+    if not url:
+        return ""
+    p = urllib.parse.urlsplit(url)
+    cami = p.path
+    if len(cami) > 28:
+        cami = cami[:18] + "…" + cami[-8:]
+    return "%s://%s%s%s" % (p.scheme, p.netloc, cami, "?clau=••••" if "clau=" in (p.query or "") else "")
+
+
+# ---------------------------------------------------------------- el pont
+
+class Pont:
+    def __init__(self, config, registre, port_mqtt=8883, port_ftp=990):
+        self.config = config
+        self.registre = registre
+        self.port_mqtt = port_mqtt
+        self.port_ftp = port_ftp
+        self.impressores = {}
+        self.lock = threading.Lock()
+        self.desperta = threading.Event()
+        self.enviat = {}          # id -> {"t", "estat", "progres", "pesos"}
+        self.envia = {"ok": None, "error": None, "intent": None, "ok_t": None}
+        self.arrencat = time.time()
+        self._feines_t = 0
+        feines = config.feines()
+        for cfg in config.d["impressores"]:
+            self._engega(cfg, feines.get(cfg["serial"]))
+        threading.Thread(target=self._bucle_enviament, daemon=True).start()
+
+    # ---------- impressores ----------
+    def _engega(self, cfg, feina=None):
+        imp = Impressora(cfg, self.registre, self._ha_canviat, feina,
+                         port_mqtt=self.port_mqtt, port_ftp=self.port_ftp)
+        self.impressores[cfg["serial"]] = imp
+        imp.start()
+
+    def _ha_canviat(self, imp):
+        self.desperta.set()
+
+    def desa_impressora(self, dades):
+        serial = re.sub(r"\s+", "", str(dades.get("serial") or "")).upper()
+        ip = str(dades.get("ip") or "").strip()
+        nom = str(dades.get("nom") or "").strip() or serial
+        codi = str(dades.get("codi") or "").strip()
+        antic = str(dades.get("antic") or "").strip().upper()
+        if not serial or not ip:
+            raise ValueError("Calen el número de sèrie i l'adreça IP.")
+        with self.lock:
+            llista = self.config.d["impressores"]
+            vella = next((x for x in llista if x["serial"] in (antic or serial, serial)), None)
+            if not codi:
+                if not vella:
+                    raise ValueError("Cal el codi d'accés de la impressora.")
+                codi = vella["codi"]
+            nova = {"serial": serial, "nom": nom, "ip": ip, "codi": codi}
+            if vella:
+                llista[llista.index(vella)] = nova
+                imp = self.impressores.pop(vella["serial"], None)
+                if imp:
+                    imp.atura()
+            else:
+                llista.append(nova)
+            self.config.desa()
+            self._engega(nova)
+        self.registre("Impressora desada: %s (%s)" % (nom, ip))
+
+    def esborra_impressora(self, serial):
+        with self.lock:
+            llista = self.config.d["impressores"]
+            self.config.d["impressores"] = [x for x in llista if x["serial"] != serial]
+            self.config.desa()
+            imp = self.impressores.pop(serial, None)
+            if imp:
+                imp.atura()
+        self.registre("Impressora treta: %s" % serial)
+
+    def reconnecta(self, serial):
+        with self.lock:
+            cfg = next((x for x in self.config.d["impressores"] if x["serial"] == serial), None)
+            imp = self.impressores.pop(serial, None)
+            feina = imp.feina_per_desar() if imp else None
+            if imp:
+                imp.atura()
+            if cfg:
+                self._engega(cfg, feina)
+
+    # ---------- enviament a l'inventari ----------
+    def _cal_enviar(self, snap, ara):
+        ant = self.enviat.get(snap["id"])
+        if not ant:
+            return True
+        if snap["estat"] != ant["estat"] or snap["pesos"] != ant["pesos"]:
+            return True
+        if snap["estat"] in ("running", "pause"):
+            if abs(snap["progres"] - ant["progres"]) >= 1 and ara - ant["t"] >= INTERVAL_MIN:
+                return True
+            return ara - ant["t"] >= 300
+        return ara - ant["t"] >= 1800      # per dir que encara hi és
+
+    def _bucle_enviament(self):
+        espera_error = 0
+        while True:
+            self.desperta.wait(5)
+            self.desperta.clear()
+            ara = time.time()
+            self._desa_feines(ara)
+            if espera_error and ara < espera_error:
+                continue
+            url = self.config.d.get("apps_script")
+            if not url:
+                continue
+            snaps = [imp.per_inventari() for imp in list(self.impressores.values())]
+            pendents = [s for s in snaps if self._cal_enviar(s, ara)]
+            if not pendents:
+                continue
+            ok, error = self._envia(url, pendents)
+            if ok:
+                espera_error = 0
+                for s in pendents:
+                    self.enviat[s["id"]] = dict(s, t=ara)
+            else:
+                espera_error = time.time() + 30
+                self.registre("No he pogut enviar a l'inventari: %s" % error, "error")
+
+    def envia_ara(self):
+        url = self.config.d.get("apps_script")
+        if not url:
+            return False, "Encara no hi ha l'adreça de l'Apps Script."
+        snaps = [imp.per_inventari() for imp in list(self.impressores.values())]
+        ok, error = self._envia(url, snaps)
+        if ok:
+            ara = time.time()
+            for s in snaps:
+                self.enviat[s["id"]] = dict(s, t=ara)
+            self.registre("Enviat a l'inventari a mà (%d impressores)" % len(snaps))
+        return ok, error
+
+    def _envia(self, url, impressores):
+        cos = json.dumps({"impressores": impressores, "enviat": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                          "font": "zenkai-pont " + VERSIO}).encode("utf-8")
+        self.envia["intent"] = time.time()
+        try:
+            req = urllib.request.Request(url, data=cos, method="POST",
+                                         headers={"Content-Type": "application/json"})
+            # L'Apps Script respon amb una redirecció cap a la resposta: urllib la segueix
+            with urllib.request.urlopen(req, timeout=40) as r:
+                txt = r.read().decode("utf-8", "replace")
+            try:
+                resp = json.loads(txt)
+            except ValueError:
+                resp = {"ok": False, "error": "resposta estranya: " + txt[:120]}
+            if resp.get("ok"):
+                self.envia.update(ok=True, error=None, ok_t=time.time())
+                return True, None
+            error = resp.get("error") or "l'Apps Script diu que no"
+        except urllib.error.HTTPError as e:
+            error = "HTTP %s" % e.code
+        except (urllib.error.URLError, OSError) as e:
+            error = str(getattr(e, "reason", e))
+        self.envia.update(ok=False, error=error)
+        return False, error
+
+    def _desa_feines(self, ara):
+        if ara - self._feines_t < 20:
+            return
+        self._feines_t = ara
+        self.config.desa_feines({k: imp.feina_per_desar() for k, imp in list(self.impressores.items())})
+
+    # ---------- per a la web ----------
+    def estat(self):
+        d = self.config.d
+        return {
+            "versio": VERSIO, "arrencat": self.arrencat, "ara": time.time(),
+            "inventari": INVENTARI,
+            "apps_script": amaga_url(d.get("apps_script")),
+            "enviament": self.envia,
+            "impressores": [dict(imp.per_gestio(), enviat=(self.enviat.get(k) or {}).get("t"))
+                            for k, imp in sorted(self.impressores.items(),
+                                                 key=lambda kv: (not kv[1].actiu, not kv[1].connectada,
+                                                                 str(kv[1].cfg.get("nom"))))],
+            "configurades": [{"serial": x["serial"], "nom": x["nom"], "ip": x["ip"],
+                              "codi": "••••" + x["codi"][-2:] if x.get("codi") else ""}
+                             for x in d["impressores"]],
+            "amb_contrasenya": bool(d.get("contrasenya")),
+            "registre": self.registre.tot(),
+        }
+
+
+# ---------------------------------------------------------------- web
+
+class Servidor(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def fabrica(pont):
+    config = pont.config
+
+    class Gestor(http.server.BaseHTTPRequestHandler):
+        server_version = "zenkai-pont/" + VERSIO
+
+        def log_message(self, *a):
+            pass
+
+        # ---------- respostes ----------
+        def _json(self, codi, obj, galeta=None):
+            cos = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(codi)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            if galeta is not None:
+                self.send_header("Set-Cookie", galeta)
+            self.send_header("Content-Length", str(len(cos)))
+            self.end_headers()
+            self.wfile.write(cos)
+
+        def _cos(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 100000:
+                raise ValueError("massa gran")
+            dades = self.rfile.read(n) if n else b"{}"
+            return json.loads(dades.decode("utf-8") or "{}")
+
+        # ---------- sessió ----------
+        def _testimoni(self):
+            return hmac.new(config.d["secret"].encode(), (config.d.get("contrasenya") or "").encode(),
+                            hashlib.sha256).hexdigest()
+
+        def _dins(self):
+            if not config.d.get("contrasenya"):
+                return True
+            galetes = self.headers.get("Cookie") or ""
+            m = re.search(r"(?:^|;\s*)zp=([0-9a-f]+)", galetes)
+            return bool(m) and hmac.compare_digest(m.group(1), self._testimoni())
+
+        def _galeta(self, buida=False):
+            valor = "" if buida else self._testimoni()
+            edat = 0 if buida else 30 * 86400
+            return "zp=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Strict" % (valor, edat)
+
+        # ---------- rutes ----------
+        def do_GET(self):
+            ruta = urllib.parse.urlsplit(self.path).path
+            if ruta in ("/", "/index.html"):
+                with open(os.path.join(AQUI, "gestio.html"), "rb") as f:
+                    cos = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(cos)))
+                self.end_headers()
+                self.wfile.write(cos)
+                return
+            if ruta == "/api/estat":
+                if not self._dins():
+                    return self._json(401, {"entra": True})
+                return self._json(200, pont.estat())
+            self._json(404, {"error": "no hi és"})
+
+        def do_POST(self):
+            ruta = urllib.parse.urlsplit(self.path).path
+            try:
+                dades = self._cos()
+            except ValueError:
+                return self._json(400, {"error": "no és JSON"})
+            if ruta == "/api/entra":
+                if contrasenya_bona(str(dades.get("contrasenya") or ""), config.d.get("contrasenya") or ""):
+                    return self._json(200, {"ok": True}, galeta=self._galeta())
+                time.sleep(1)
+                return self._json(403, {"error": "Contrasenya incorrecta"})
+            if not self._dins():
+                return self._json(401, {"entra": True})
+            try:
+                if ruta == "/api/surt":
+                    return self._json(200, {"ok": True}, galeta=self._galeta(buida=True))
+                if ruta == "/api/impressora":
+                    pont.desa_impressora(dades)
+                    return self._json(200, {"ok": True})
+                if ruta == "/api/impressora/esborra":
+                    pont.esborra_impressora(str(dades.get("serial") or ""))
+                    return self._json(200, {"ok": True})
+                if ruta == "/api/impressora/reconnecta":
+                    pont.reconnecta(str(dades.get("serial") or ""))
+                    return self._json(200, {"ok": True})
+                if ruta == "/api/apps-script":
+                    url = str(dades.get("url") or "").strip()
+                    if url and not re.match(r"^https://script\.google(usercontent)?\.com/", url):
+                        raise ValueError("Ha de ser l'adreça de l'Apps Script (https://script.google.com/…).")
+                    if url and "clau=" not in url:
+                        raise ValueError("A l'adreça hi falta ?clau=… amb la clau de l'script.")
+                    config.d["apps_script"] = url
+                    config.desa()
+                    pont.enviat.clear()
+                    pont.desperta.set()
+                    pont.registre("Adreça de l'Apps Script canviada")
+                    return self._json(200, {"ok": True})
+                if ruta == "/api/envia-ara":
+                    ok, error = pont.envia_ara()
+                    return self._json(200 if ok else 502, {"ok": ok, "error": error})
+                if ruta == "/api/contrasenya":
+                    nova = str(dades.get("nova") or "")
+                    config.d["contrasenya"] = hash_contrasenya(nova) if nova else ""
+                    config.desa()
+                    pont.registre("Contrasenya de la web " + ("canviada" if nova else "treta"))
+                    return self._json(200, {"ok": True}, galeta=self._galeta(buida=not nova))
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
+            self._json(404, {"error": "no hi és"})
+
+    return Gestor
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Zenkai3D · el pont de les impressores")
+    ap.add_argument("--dades", default=os.environ.get("ZP_DADES", os.path.join(AQUI, "dades")))
+    ap.add_argument("--port", type=int, default=int(os.environ.get("ZP_PORT", "8080")))
+    ap.add_argument("--host", default=os.environ.get("ZP_HOST", "0.0.0.0"))
+    ap.add_argument("--port-mqtt", type=int, default=8883, help=argparse.SUPPRESS)
+    ap.add_argument("--port-ftp", type=int, default=990, help=argparse.SUPPRESS)
+    a = ap.parse_args()
+
+    registre = Registre()
+    config = Config(a.dades)
+    pont = Pont(config, registre, port_mqtt=a.port_mqtt, port_ftp=a.port_ftp)
+    srv = Servidor((a.host, a.port), fabrica(pont))
+    registre("Pont %s en marxa a http://%s:%d (%d impressores)" % (
+        VERSIO, a.host, a.port, len(config.d["impressores"])))
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

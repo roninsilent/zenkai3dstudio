@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pont de les impressores · Zenkai3D</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pont">
+<meta name="theme-color" content="#F2F2F0">
+<style>
+:root{
+  --paper:#F2F2F0;--surface:#FFFFFF;--ink:#191A1C;--ink-soft:#6B6D72;--line:#D9D9D5;--line-strong:#B6B6B1;
+  --alert:#C4362B;--ok:#3E8E5A;--r:3px;--blue:#3E96C2;--orange:#E67324;
+}
+@media (prefers-color-scheme: dark){
+  :root{--paper:#131416;--surface:#1B1C1F;--ink:#EDEDEA;--ink-soft:#95979C;--line:#2E3033;--line-strong:#45484C;--alert:#F0796B;--ok:#55B57C}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:"Archivo","Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.45;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px 70px}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+header{padding:28px 0 8px}
+.brand{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.brand b{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--blue)}
+.brand i{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--orange);font-style:normal}
+.brand a{margin-left:auto;font-size:12px;text-decoration:none;color:var(--ink-soft);border:1px solid var(--line-strong);border-radius:20px;padding:4px 12px;white-space:nowrap}
+h1{font-size:clamp(28px,6vw,40px);font-weight:700;letter-spacing:-.028em;line-height:1.04;margin:0 0 10px}
+h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:34px 0 10px}
+.estatg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink-soft);font-size:13.5px}
+.estatg b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line-strong);margin-right:6px;vertical-align:1px}
+.dot.ok{background:var(--ok)}.dot.ko{background:var(--alert)}.dot.on{background:var(--blue);animation:p 1.2s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:.35}50%{opacity:1}}
+.card{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:14px 16px;margin:0 0 14px}
+.cap{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+.cap b{font-size:17px}
+.chip{font-size:12px;font-weight:600;border:1px solid var(--line-strong);border-radius:20px;padding:1px 9px;color:var(--ink-soft);white-space:nowrap}
+.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.ko{border-color:var(--alert);color:var(--alert)}.chip.on{border-color:var(--blue);color:var(--blue)}
+.sub{color:var(--ink-soft);font-size:13px}
+.err{color:var(--alert);font-size:13px;margin:6px 0 0}
+.barra{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px 0 4px}
+.barra i{display:block;height:100%;background:var(--blue)}
+.dades{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink-soft);margin-top:4px}
+.dades b{color:var(--ink);font-weight:600}
+.ranures{margin-top:10px}
+.r{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.r .n{width:72px;flex:none;color:var(--ink-soft);font-size:12.5px;font-weight:600}
+.r .sw{width:16px;height:16px;flex:none;border:1px solid var(--line-strong);border-radius:2px}
+.r .g{margin-left:auto;font-weight:600;white-space:nowrap}
+.r .g small{color:var(--ink-soft);font-weight:400}
+.accions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:8px 13px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.danger{color:var(--alert)}
+.btn[disabled]{opacity:.45;cursor:default}
+form .camps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){form .camps{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-soft)}
+input{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:9px 10px;width:100%}
+.ajuda{font-size:12.5px;color:var(--ink-soft);margin:8px 0 0;line-height:1.5}
+.reg{font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r);padding:10px 12px;max-height:340px;overflow:auto;line-height:1.55}
+.reg div{white-space:pre-wrap;word-break:break-word}
+.reg .t{color:var(--ink-soft)}.reg .error{color:var(--alert)}
+.buit{border:1px dashed var(--line-strong);padding:22px;color:var(--ink-soft);text-align:center;border-radius:var(--r)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:var(--r);font-size:13.5px;z-index:40;max-width:90vw}
+.porta{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
+.porta .card{max-width:340px;width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="porta" id="porta" hidden>
+  <form class="card" id="f-entra">
+    <h2 style="margin-top:0">Pont de les impressores</h2>
+    <label>Contrasenya<input type="password" id="e-pass" autocomplete="current-password" required></label>
+    <div class="accions"><button class="btn primary" type="submit">Entra</button></div>
+    <p class="err" id="e-err" hidden></p>
+  </form>
+</div>
+
+<div class="wrap">
+<header>
+  <div class="brand"><b>ZENKAI</b><i>3D STUDIO</i><a id="l-inv" href="#" target="_blank" rel="noopener">Inventari ↗</a></div>
+  <h1>Pont de les impressores</h1>
+  <div class="estatg" id="estatg">Carregant…</div>
+</header>
+
+<h2>Impressores</h2>
+<div id="impressores"></div>
+
+<h2 id="t-form">Afegeix una impressora</h2>
+<form class="card" id="f-imp">
+  <input type="hidden" id="i-antic">
+  <div class="camps">
+    <label>Nom<input id="i-nom" placeholder="P1S"></label>
+    <label>Adreça IP<input id="i-ip" placeholder="192.168.88.120" inputmode="decimal" required></label>
+    <label>Número de sèrie<input id="i-serial" placeholder="01P00A000000000" autocapitalize="characters" required></label>
+    <label>Codi d'accés<input id="i-codi" placeholder="8 caràcters" autocomplete="off"></label>
+  </div>
+  <p class="ajuda">Tot surt de la pantalla de la impressora. El codi d'accés i la IP són a la configuració de la xarxa (WLAN o «LAN only»); el número de sèrie, a la informació de l'aparell. Fixa la IP al router perquè no canviï.</p>
+  <div class="accions">
+    <button class="btn primary" type="submit" id="i-desa">Afegeix-la</button>
+    <button class="btn" type="button" id="i-cancel" hidden>Cancel·la</button>
+  </div>
+</form>
+
+<h2>Connexió amb l'inventari</h2>
+<form class="card" id="f-as">
+  <label>Adreça de l'Apps Script<input id="a-url" placeholder="https://script.google.com/macros/s/…/exec?clau=…" autocomplete="off"></label>
+  <p class="ajuda" id="a-ara"></p>
+  <div class="accions">
+    <button class="btn primary" type="submit">Desa l'adreça</button>
+    <button class="btn" type="button" id="a-prova">Envia l'estat ara</button>
+  </div>
+</form>
+
+<h2>Contrasenya d'aquesta web</h2>
+<form class="card" id="f-pass">
+  <label>Contrasenya nova<input type="password" id="p-nova" autocomplete="new-password" placeholder="buida per treure-la"></label>
+  <p class="ajuda" id="p-ara"></p>
+  <div class="accions"><button class="btn" type="submit">Desa la contrasenya</button><button class="btn" type="button" id="p-surt" hidden>Tanca la sessió</button></div>
+</form>
+
+<h2>Registre</h2>
+<div class="reg" id="reg"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+var E = null, editant = false;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function toast(t){ var e=$("toast"); e.textContent=t; e.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(function(){ e.hidden=true; },3200); }
+function g(n){ if(n==null||isNaN(n)) return "—"; n=Number(n); return (n>=1000?(n/1000).toFixed(2).replace(".",",")+" kg":(Math.round(n*10)/10).toString().replace(".",",")+" g"); }
+function fa(t){
+  if(!t) return "mai";
+  var s=Math.max(0,Math.round(E.ara-t));
+  if(s<60) return "fa "+s+" s";
+  if(s<3600) return "fa "+Math.round(s/60)+" min";
+  if(s<129600) return "fa "+Math.round(s/3600)+" h";
+  return "fa "+Math.round(s/86400)+" dies";
+}
+function durada(min){ if(min==null) return ""; min=Number(min); var h=Math.floor(min/60), m=min%60; return (h?h+" h ":"")+m+" min"; }
+function nomRanura(k){
+  var m=/^AMS (\d+) Tray (\d+)$/.exec(k||"");
+  if(m) return "AMS "+m[1]+" · "+m[2];
+  if(k==="External Spool") return "Extern";
+  return k||"?";
+}
+var ESTATS={running:["Imprimint","on"],pause:["En pausa","on"],prepare:["Preparant","on"],slicing:["Preparant","on"],init:["Engegant","on"],
+  finish:["Acabada","ok"],failed:["Aturada a mitges","ko"],idle:["Parada",""]};
+
+function api(ruta, cos){
+  return fetch(ruta, cos===undefined ? {cache:"no-store"} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(cos)})
+    .then(function(r){
+      if(r.status===401){ $("porta").hidden=false; throw {entra:true}; }
+      return r.json().then(function(j){ if(!r.ok) throw j; return j; });
+    });
+}
+
+function carrega(){
+  api("/api/estat").then(function(d){ E=d; $("porta").hidden=true; pinta(); })
+    .catch(function(e){ if(!(e&&e.entra)) $("estatg").innerHTML='<span><span class="dot ko"></span>No arribo al pont</span>'; })
+    .then(function(){ clearTimeout(carrega.t); carrega.t=setTimeout(carrega, 3000); });
+}
+
+function pinta(){
+  $("l-inv").href=E.inventari;
+  var env=E.enviament||{}, h=[];
+  h.push('<span><span class="dot '+(env.ok?"ok":(env.ok===false?"ko":""))+'"></span>Inventari: <b>'+
+    (!E.apps_script ? "sense adreça" : (env.ok ? "correcte" : (env.ok===false ? "error" : "encara res")))+'</b>'+
+    (env.ok_t?' <span class="sub">· enviat '+esc(fa(env.ok_t))+'</span>':'')+'</span>');
+  h.push('<span>En marxa '+esc(fa(E.arrencat).replace("fa ",""))+'</span>');
+  h.push('<span>Versió '+esc(E.versio)+'</span>');
+  if(env.ok===false && env.error) h.push('<span class="err" style="margin:0">'+esc(env.error)+'</span>');
+  $("estatg").innerHTML=h.join("");
+
+  var box=$("impressores");
+  if(!E.impressores.length){
+    box.innerHTML='<div class="buit">Encara no hi ha cap impressora. Afegeix-la a sota amb la IP, el número de sèrie i el codi d\'accés.</div>';
+  } else {
+    box.innerHTML=E.impressores.map(function(p){
+      var e=ESTATS[p.estat]||[p.estat||"sense dades",""], viu=(p.estat==="running"||p.estat==="pause");
+      var con=p.connectada ? '<span class="chip ok">Connectada</span>' : '<span class="chip ko">Desconnectada</span>';
+      var s='<div class="card"><div class="cap"><b>'+esc(p.nom)+'</b>'+con+
+        (p.connectada?'<span class="chip '+e[1]+'">'+esc(e[0])+(viu?' · '+Math.round(p.progres)+'%':'')+'</span>':'')+
+        '<span class="sub">'+esc(p.ip)+'</span></div>';
+      if(!p.connectada && p.error) s+='<p class="err">'+esc(p.error)+'</p>';
+      if(p.connectada){
+        if(viu || p.estat==="prepare"){
+          s+='<div class="barra"><i style="width:'+Math.max(0,Math.min(100,p.progres))+'%"></i></div>';
+          s+='<div class="dades">'+(p.tasca?'<span><b>'+esc(p.tasca)+'</b></span>':'')+
+            (p.capes?'<span>capa <b>'+esc(p.capa)+'</b> de '+esc(p.capes)+'</span>':'')+
+            (p.percent!=null?'<span>la impressora diu '+esc(p.percent)+'%</span>':'')+
+            (p.queda_min?'<span>en queden '+esc(durada(p.queda_min))+'</span>':'')+'</div>';
+        }
+        s+='<div class="dades"><span>broquet <b>'+esc(p.broquet!=null?Math.round(p.broquet)+" °C":"—")+'</b></span>'+
+          '<span>llit <b>'+esc(p.llit!=null?Math.round(p.llit)+" °C":"—")+'</b></span>'+
+          '<span>darrer missatge '+esc(fa(p.darrer_missatge))+'</span>'+
+          '<span>enviat a l\'inventari '+esc(fa(p.enviat))+'</span></div>';
+      }
+      var f=p.feina, pesos=(f&&f.pesos)||{}, ks=Object.keys(pesos);
+      if(f && f.error) s+='<p class="err">'+esc(f.error)+'</p>';
+      if(ks.length){
+        var tot=ks.reduce(function(a,k){ return a+pesos[k]; },0);
+        s+='<div class="ranures"><div class="sub">'+(f.viva?'La peça':'La darrera peça')+' fa '+esc(g(tot))+
+          (f.fitxer?' · '+esc(f.fitxer.split("/").pop()):'')+'</div>'+
+          ks.map(function(k){
+            var fet=pesos[k]*(f.viva?p.progres:100)/100;
+            return '<div class="r"><span class="n">'+esc(nomRanura(k))+'</span><span>'+(f.viva?'porta':'ha gastat')+'</span>'+
+              '<span class="g">'+esc(g(fet))+' <small>de '+esc(g(pesos[k]))+'</small></span></div>';
+          }).join("")+'</div>';
+      }
+      if(p.ams && p.ams.length){
+        s+='<div class="ranures"><div class="sub">Què diu l\'AMS</div>'+p.ams.map(function(t){
+          return '<div class="r"><span class="n">'+esc(nomRanura(t.ranura))+'</span>'+
+            '<span class="sw" style="background:'+(t.color?'#'+esc(t.color):'transparent')+'"></span>'+
+            '<span>'+esc(t.tipus||"buida")+'</span>'+
+            (t.resta!=null&&t.resta>=0?'<span class="g"><small>'+esc(t.resta)+'%</small></span>':'')+'</div>';
+        }).join("")+'</div>';
+      }
+      s+='<div class="accions"><button class="btn" data-ed="'+esc(p.id)+'">Edita</button>'+
+        '<button class="btn" data-rc="'+esc(p.id)+'">Torna a connectar</button>'+
+        '<button class="btn danger" data-del="'+esc(p.id)+'">Treu-la</button></div></div>';
+      return s;
+    }).join("");
+  }
+  Array.prototype.forEach.call(box.querySelectorAll("[data-ed]"),function(b){ b.onclick=function(){ edita(b.dataset.ed); }; });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-rc]"),function(b){ b.onclick=function(){
+    api("/api/impressora/reconnecta",{serial:b.dataset.rc}).then(function(){ toast("Hi torno a connectar"); carrega(); });
+  }; });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-del]"),function(b){ b.onclick=function(){
+    var c=(E.configurades||[]).filter(function(x){ return x.serial===b.dataset.del; })[0];
+    if(!confirm("Vols treure "+((c&&c.nom)||b.dataset.del)+" del pont?")) return;
+    api("/api/impressora/esborra",{serial:b.dataset.del}).then(function(){ toast("Treta"); carrega(); });
+  }; });
+
+  $("a-ara").textContent = E.apps_script ? "Ara: "+E.apps_script : "Encara no hi ha cap adreça: sense això, el pont no pot escriure a l'inventari.";
+  $("p-ara").textContent = E.amb_contrasenya ? "Ara la web demana contrasenya." : "Ara la web no demana contrasenya: qualsevol de la xarxa de casa la pot obrir.";
+  $("p-surt").hidden = !E.amb_contrasenya;
+
+  var reg=$("reg"), alDia=reg.scrollTop<10;
+  reg.innerHTML=(E.registre||[]).map(function(l){
+    var d=new Date(l.t*1000);
+    return '<div class="'+esc(l.nivell)+'"><span class="t">'+d.toLocaleString("ca-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+'</span> '+esc(l.text)+'</div>';
+  }).join("") || '<div class="t">Res encara.</div>';
+  if(alDia) reg.scrollTop=0;
+}
+
+function edita(serial){
+  var c=(E.configurades||[]).filter(function(x){ return x.serial===serial; })[0];
+  if(!c) return;
+  editant=true;
+  $("i-antic").value=c.serial; $("i-nom").value=c.nom; $("i-ip").value=c.ip; $("i-serial").value=c.serial;
+  $("i-codi").value=""; $("i-codi").placeholder="deixa-ho buit per mantenir "+c.codi;
+  $("t-form").textContent="Edita "+c.nom; $("i-desa").textContent="Desa els canvis"; $("i-cancel").hidden=false;
+  $("t-form").scrollIntoView({behavior:"smooth"});
+}
+function netejaForm(){
+  editant=false; $("f-imp").reset(); $("i-antic").value=""; $("i-codi").placeholder="8 caràcters";
+  $("t-form").textContent="Afegeix una impressora"; $("i-desa").textContent="Afegeix-la"; $("i-cancel").hidden=true;
+}
+$("i-cancel").onclick=netejaForm;
+$("f-imp").onsubmit=function(ev){
+  ev.preventDefault();
+  api("/api/impressora",{antic:$("i-antic").value, nom:$("i-nom").value, ip:$("i-ip").value, serial:$("i-serial").value, codi:$("i-codi").value})
+    .then(function(){ toast(editant?"Desada":"Afegida: m'hi connecto"); netejaForm(); carrega(); })
+    .catch(function(e){ if(e&&e.error) toast(e.error); });
+};
+$("f-as").onsubmit=function(ev){
+  ev.preventDefault();
+  api("/api/apps-script",{url:$("a-url").value}).then(function(){ $("a-url").value=""; toast("Adreça desada"); carrega(); })
+    .catch(function(e){ if(e&&e.error) toast(e.error); });
+};
+$("a-prova").onclick=function(){
+  var b=this; b.disabled=true;
+  api("/api/envia-ara",{}).then(function(){ toast("L'inventari ho ha rebut"); })
+    .catch(function(e){ if(e&&e.error) toast("No ha anat bé: "+e.error); })
+    .then(function(){ b.disabled=false; carrega(); });
+};
+$("f-pass").onsubmit=function(ev){
+  ev.preventDefault();
+  var nova=$("p-nova").value;
+  api("/api/contrasenya",{nova:nova}).then(function(){ $("p-nova").value=""; toast(nova?"Contrasenya desada":"Ja no demana contrasenya"); carrega(); });
+};
+$("p-surt").onclick=function(){ api("/api/surt",{}).then(function(){ location.reload(); }); };
+$("f-entra").onsubmit=function(ev){
+  ev.preventDefault();
+  api("/api/entra",{contrasenya:$("e-pass").value}).then(function(){ $("e-pass").value=""; $("e-err").hidden=true; carrega(); })
+    .catch(function(e){ $("e-err").textContent=(e&&e.error)||"No ha anat bé"; $("e-err").hidden=false; });
+};
+carrega();
+</script>
+</body>
+</html>
