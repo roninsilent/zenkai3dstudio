@@ -48,13 +48,19 @@ echo "Hi instal·lo el pont…"
 pct exec "$CTID" -- bash -c "
   set -e
   apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git python3 ca-certificates >/dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git python3 ca-certificates avahi-daemon >/dev/null
+  # avahi dona el nom $NOM.local a la xarxa; en un contenidor no privilegiat
+  # cal treure-li el límit de processos o no arrenca
+  sed -i 's/^rlimit-nproc/#rlimit-nproc/' /etc/avahi/avahi-daemon.conf || true
+  systemctl restart avahi-daemon || true
   rm -rf /opt/zenkai3dstudio
   git clone --depth 1 '$REPO' /opt/zenkai3dstudio
   bash /opt/zenkai3dstudio/pont/instal-la.sh
 "
 
 echo
-echo "Fet. Contenidor $CTID, web de gestió: http://$ADR:8080"
+echo "Fet. Contenidor $CTID. Web de gestió:"
+echo "  http://$ADR:8080"
+echo "  http://$NOM.local:8080   (des de la xarxa de casa; amb la VPN, fes servir l'adreça IP)"
 echo "Per actualitzar-lo més endavant:"
 echo "  pct exec $CTID -- bash -c 'cd /opt/zenkai3dstudio && git pull && bash pont/instal-la.sh'"

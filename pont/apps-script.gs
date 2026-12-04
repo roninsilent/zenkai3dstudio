@@ -36,17 +36,35 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(25000)) return resposta({ ok: false, error: 'ocupat' });
   try {
+    var ara = new Date();
+    var invFitxers = totsElsFitxers(NOM_INVENTARI);
+    var inv = llegeixElMesNou(invFitxers) || {};
+
+    /* el pont vol la llista de bobines */
+    if (cos.accio === 'inventari') return resposta({ ok: true, inventari: resumInventari(inv) });
+
+    /* el pont posa una bobina a una ranura: va al fitxer de l'inventari,
+       amb l'hora, perquè l'app sàpiga quin canvi és més nou */
+    if (cos.accio === 'carrega') {
+      if (!invFitxers.length) return resposta({ ok: false, error: 'no trobo ' + NOM_INVENTARI });
+      var err = aplicaCarrega(inv, cos, ara);
+      if (err) return resposta({ ok: false, error: err });
+      var txtInv = JSON.stringify(inv);
+      invFitxers.forEach(function (f) { f.setContent(txtInv); });
+      return resposta({ ok: true, inventari: resumInventari(inv) });
+    }
+
+    /* l'estat de les impressores */
     var fitxers = totsElsFitxers(NOM_IMPRESSORES);
     if (!fitxers.length) {
       return resposta({ ok: false, error: "Encara no hi ha " + NOM_IMPRESSORES +
         ": obre l'inventari un cop amb el compte de Google i el crearà." });
     }
     var dades = llegeixElMesNou(fitxers) || {};
-    var inv = llegeixElMesNou(totsElsFitxers(NOM_INVENTARI)) || {};
-    aplica(dades, cos, inv.carregades || {}, new Date());
+    aplica(dades, cos, inv.carregades || {}, ara);
     var txt = JSON.stringify(dades);
     fitxers.forEach(function (f) { f.setContent(txt); });
-    return resposta({ ok: true });
+    return resposta({ ok: true, inventari: resumInventari(inv) });
   } finally {
     lock.releaseLock();
   }
@@ -75,6 +93,10 @@ function aplica(dades, cos, carregades, ara) {
   dades.versio = 1;
   if (!dades.impressores || typeof dades.impressores !== 'object') dades.impressores = {};
   if (!Array.isArray(dades.consums)) dades.consums = [];
+  /* on és la web de gestió del pont, perquè l'inventari hi pugui enllaçar */
+  if (cos && cos.pont && cos.pont.web) {
+    dades.pont = { web: String(cos.pont.web), versio: String(cos.pont.versio || ''), vist: araTxt };
+  }
 
   (cos && Array.isArray(cos.impressores) ? cos.impressores : []).forEach(function (p) {
     if (!p || !p.id) return;
@@ -172,6 +194,75 @@ function tanca(dades, impressora, impressio, com, pesosFinals, araTxt, carregade
     c.acabat = araTxt;
     return num(c.g) >= 0.5;   /* una ranura que al final no ha gastat res, fora */
   });
+}
+
+/* Què hi ha a l'inventari, en curt: el que el pont necessita per ensenyar
+   i triar bobines. Res de fotos ni notes. */
+function resumInventari(inv) {
+  var items = Array.isArray(inv.items) ? inv.items : [];
+  var carr = (inv.carregades && typeof inv.carregades === 'object') ? inv.carregades : {};
+  var usades = {};
+  Object.keys(carr).forEach(function (p) {
+    Object.keys(carr[p] || {}).forEach(function (r) { if (carr[p][r]) usades[carr[p][r]] = 1; });
+  });
+  return {
+    bobines: items.filter(function (it) {
+      return it && it.uid && (quantitat(it) > 0 || usades[it.uid]);
+    }).map(function (it) {
+      var cs = Array.isArray(it.colors) ? it.colors : [];
+      var noms = cs.map(function (c) { return c && c.nom; }).filter(Boolean);
+      var rest = it.pes_restant_g;
+      return {
+        uid: String(it.uid),
+        nom: it.color_nom || (noms.length ? noms.join(' + ') : 'Sense nom'),
+        material: it.material || '?',
+        marca: it.marca || '',
+        color: (cs[0] && cs[0].hex) || it.color_hex || '#9AA0A6',
+        restant: (rest === null || rest === undefined || rest === '') ? null : num(rest),
+        nominal: num(it.pes_net_nominal_g) || 1000,
+        quantitat: quantitat(it)
+      };
+    }),
+    carregades: carr,
+    actualitzat: inv.updatedAt || null
+  };
+}
+
+function aplicaCarrega(inv, cos, ara) {
+  var pid = String(cos.impressora || ''), ranura = String(cos.ranura || '');
+  var uid = cos.bobina ? String(cos.bobina) : null;
+  if (!pid || !ranura) return 'falta la impressora o la ranura';
+  var items = Array.isArray(inv.items) ? inv.items : [];
+  var it = null;
+  if (uid) {
+    it = items.filter(function (x) { return x && x.uid === uid; })[0];
+    if (!it) return "aquesta bobina ja no és a l'inventari";
+  }
+  if (!inv.carregades || typeof inv.carregades !== 'object') inv.carregades = {};
+  if (!inv.carregadesT || typeof inv.carregadesT !== 'object') inv.carregadesT = {};
+  var t = ara.getTime();
+  function posa(p, r, valor) {
+    if (!inv.carregades[p]) inv.carregades[p] = {};
+    if (!inv.carregadesT[p]) inv.carregadesT[p] = {};
+    if (valor) inv.carregades[p][r] = valor; else delete inv.carregades[p][r];
+    inv.carregadesT[p][r] = t;
+  }
+  /* una bobina només pot ser a un lloc, si no és que n'hi ha més d'una d'iguals */
+  if (it && quantitat(it) <= 1) {
+    Object.keys(inv.carregades).forEach(function (p) {
+      Object.keys(inv.carregades[p] || {}).forEach(function (r) {
+        if (inv.carregades[p][r] === uid && !(p === pid && r === ranura)) posa(p, r, null);
+      });
+    });
+  }
+  posa(pid, ranura, uid);
+  inv.updatedAt = ara.toISOString();
+  return null;
+}
+
+function quantitat(it) {
+  var q = (it.quantitat === null || it.quantitat === undefined) ? 1 : Number(it.quantitat);
+  return isFinite(q) ? Math.max(0, Math.round(q)) : 1;
 }
 
 function bobinaCarregada(carregades, impressora, ranura) {

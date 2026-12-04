@@ -504,6 +504,7 @@ details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
 
 <section id="view-impressores" hidden>
   <h2>Què hi ha a cada impressora</h2>
+  <p class="note" id="imp-pont" hidden></p>
   <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, el pont de casa avisa cada vegada que la peça avança i aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
   <div id="imp-llista"></div>
   <h2 id="imp-hist-t" hidden>Últimes impressions</h2>
@@ -844,10 +845,11 @@ var dbDoc = null, remoteSeen = false, writeTimer = null, lastSerialized = "";
 var view = "inventari", editingId = null, tol = 8;
 /* impressores: quina bobina hi ha a cada ranura i quins consums ja s'han descomptat.
    Viatgen amb les bobines al fitxer de l'inventari; vegeu «impressores» més avall. */
-var carregades = {}, consum = {aplicats:{}, assignats:{}};
+var carregades = {}, carregadesT = {}, consum = {aplicats:{}, assignats:{}};
 var LS_IMP = "inventari-filament-imp-v1";
 function normConsum(){
   if(!carregades || typeof carregades!=="object" || Array.isArray(carregades)) carregades={};
+  if(!carregadesT || typeof carregadesT!=="object" || Array.isArray(carregadesT)) carregadesT={};
   if(!consum || typeof consum!=="object") consum={};
   if(!consum.aplicats || typeof consum.aplicats!=="object") consum.aplicats={};
   if(!consum.assignats || typeof consum.assignats!=="object") consum.assignats={};
@@ -1023,7 +1025,7 @@ function saveLocal(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify(items));
     localStorage.setItem(LS_SET, JSON.stringify(settings));
-    localStorage.setItem(LS_IMP, JSON.stringify({carregades:carregades, consum:consum}));
+    localStorage.setItem(LS_IMP, JSON.stringify({carregades:carregades, carregadesT:carregadesT, consum:consum}));
     return true;
   }catch(e){
     var full = e && (e.name==="QuotaExceededError" || e.code===22 || e.code===1014);
@@ -1040,7 +1042,7 @@ function loadLocal(){
     var b=localStorage.getItem(LS_SET);
     if(b){ b=JSON.parse(b); if(b&&typeof b==="object") settings=Object.assign(settings,b); }
     var c=localStorage.getItem(LS_IMP);
-    if(c){ c=JSON.parse(c); if(c&&typeof c==="object"){ if(c.carregades) carregades=c.carregades; if(c.consum) consum=c.consum; } }
+    if(c){ c=JSON.parse(c); if(c&&typeof c==="object"){ if(c.carregades) carregades=c.carregades; if(c.carregadesT) carregadesT=c.carregadesT; if(c.consum) consum=c.consum; } }
   }catch(e){}
   normConsum();
 }
@@ -1790,6 +1792,32 @@ document.addEventListener("visibilitychange", function(){
   if(document.visibilityState==="visible" && Date.now()-impUlt>20000) carregaImpressores();
 });
 
+/* Quan es va canviar cada ranura. El pont també les pot canviar (via l'Apps
+   Script, al fitxer de l'inventari): abans de desar, de cada ranura guanya el
+   canvi més nou, sigui d'aquí o d'allà. */
+function marcaRanura(pid, ranura){
+  if(!carregadesT[pid]) carregadesT[pid] = {};
+  carregadesT[pid][ranura] = Date.now();
+}
+function fusionaRanures(d){
+  var rc = d && d.carregades, rt = d && d.carregadesT, n = 0;
+  if(!rc || !rt || typeof rt!=="object") return 0;
+  normConsum();
+  Object.keys(rt).forEach(function(pid){
+    Object.keys(rt[pid]||{}).forEach(function(k){
+      var tr = Number(rt[pid][k])||0, tl = Number((carregadesT[pid]||{})[k])||0;
+      if(tr<=tl) return;
+      var v = (rc[pid]||{})[k];
+      if(!carregades[pid]) carregades[pid] = {};
+      if(v) carregades[pid][k] = v; else delete carregades[pid][k];
+      if(!carregadesT[pid]) carregadesT[pid] = {};
+      carregadesT[pid][k] = tr;
+      n++;
+    });
+  });
+  return n;
+}
+
 /* posa una bobina a una ranura (o la treu, amb uid buit) */
 function carrega(pid, ranura, uid){
   normConsum();
@@ -1800,11 +1828,12 @@ function carrega(pid, ranura, uid){
     Object.keys(carregades).forEach(function(p){
       var r = carregades[p] || {};
       Object.keys(r).forEach(function(k){
-        if(r[k]===uid && !(p===pid && k===ranura)){ delete r[k]; tret = nomRanura(k); }
+        if(r[k]===uid && !(p===pid && k===ranura)){ delete r[k]; marcaRanura(p,k); tret = nomRanura(k); }
       });
     });
   }
   if(uid) carregades[pid][ranura] = uid; else delete carregades[pid][ranura];
+  marcaRanura(pid, ranura);
   /* si ara mateix s'imprimeix d'aquesta ranura sense bobina, els grams hi van */
   if(uid) consumsDe().forEach(function(c){
     if(!c.final && c.impressora===pid && c.ranura===ranura && !bobinaDe(c)) consum.assignats[c.id] = uid;
@@ -1845,6 +1874,14 @@ function renderViu(){
 
 function renderImpressores(){
   var box = $("imp-llista"); if(!box) return;
+  var ae = document.activeElement;
+  if(ae && ae.tagName==="SELECT" && box.contains(ae)) return;   /* no li tregui el desplegable de sota els dits */
+  var pont = IMP && IMP.pont, ep = $("imp-pont");
+  if(ep){
+    ep.hidden = !(pont && pont.web);
+    if(pont && pont.web) ep.innerHTML = 'La web del pont és a <a href="'+esc(pont.web)+'" target="_blank" rel="noopener">'+
+      esc(pont.web.replace(/^https?:\/\//,""))+'</a> (des de la xarxa de casa o amb la VPN).';
+  }
   var ps = impLlista(), h = "";
   if(!ps.length){
     var senseSessio = (typeof gToken==="undefined" || !gToken);
@@ -2810,6 +2847,7 @@ var ZCFG = {
   /* el que hi ha al Drive i aquí no: ve d'haver-ho apuntat en un altre
      aparell, i si no s'afegeix abans de desar es perd */
   mergeRemote: function(d){
+    if(fusionaRanures(d)){ recalcViu(); saveLocal(); renderAll(); }
     var noves = zFonLlista(items, d && d.items, null);
     if(!noves.length) return 0;
     noves.forEach(function(x){ items.push(x); });
@@ -2821,11 +2859,12 @@ var ZCFG = {
     if(!Array.isArray(r) || !r.length) return false;
     /* les bobines i el que se n'ha descomptat van plegats: si se'n refresca
        una cosa i l'altra no, una impressió es descomptaria dues vegades */
-    var ara = JSON.stringify([items, carregades, consum]);
-    var nou = JSON.stringify([r, d.carregades||carregades, d.consum||consum]);
+    var ara = JSON.stringify([items, carregades, carregadesT, consum]);
+    var nou = JSON.stringify([r, d.carregades||carregades, d.carregadesT||carregadesT, d.consum||consum]);
     if(ara===nou) return false;
     items = JSON.parse(JSON.stringify(r));
     if(d.carregades && typeof d.carregades==="object") carregades = JSON.parse(JSON.stringify(d.carregades));
+    if(d.carregadesT && typeof d.carregadesT==="object") carregadesT = JSON.parse(JSON.stringify(d.carregadesT));
     if(d.consum && typeof d.consum==="object") consum = JSON.parse(JSON.stringify(d.consum));
     normConsum(); recalcViu();
     saveLocal(); renderAll();
@@ -2835,12 +2874,13 @@ var ZCFG = {
   jsonName: "zenkai3d-inventari.json",
   csvName:  "zenkai3d-inventari.csv",
   buildCSV: function(){ return buildCSV(); },
-  getPayload: function(){ return {items:items, settings:settings, carregades:carregades, consum:consum, updatedAt:new Date().toISOString()}; },
+  getPayload: function(){ return {items:items, settings:settings, carregades:carregades, carregadesT:carregadesT, consum:consum, updatedAt:new Date().toISOString()}; },
   applyPayload: function(d){
     loadLocal();
     var had=false;
     if(Array.isArray(d.items) && d.items.length){ items=d.items; had=true; }
     if(d.carregades && typeof d.carregades==="object") carregades=d.carregades;
+    if(d.carregadesT && typeof d.carregadesT==="object") carregadesT=d.carregadesT;
     if(d.consum && typeof d.consum==="object") consum=d.consum;
     normConsum();
     if(d.settings) zdeepMerge(settings,d.settings);
@@ -2861,6 +2901,7 @@ var ZCFG = {
     connectCaps();
     aplicaConsums();
     carregaImpressores();
+    if(location.hash==="#impressores") go("impressores");
   }
 };
 

@@ -21,6 +21,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import socketserver
 import sys
 import threading
@@ -33,7 +34,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from bambu import Impressora  # noqa: E402
 
-VERSIO = "1.0"
+VERSIO = "1.1"
 # segons mínims entre dos enviaments mentre imprimeix (la peça avança a poc a poc)
 INTERVAL_MIN = float(os.environ.get("ZP_INTERVAL", "20"))
 INVENTARI = "https://roninsilent.github.io/zenkai3dstudio/inventari.html"
@@ -112,6 +113,18 @@ def contrasenya_bona(text, desada):
     return hmac.compare_digest(hash_contrasenya(text, sal), desada)
 
 
+def ip_local():
+    """L'adreça d'aquesta màquina a la xarxa de casa (no envia res enlloc)."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 9))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except OSError:
+        return socket.gethostname()
+
+
 def amaga_url(url):
     if not url:
         return ""
@@ -125,9 +138,20 @@ def amaga_url(url):
 # ---------------------------------------------------------------- el pont
 
 class Pont:
-    def __init__(self, config, registre, port_mqtt=8883, port_ftp=990):
+    def __init__(self, config, registre, port_mqtt=8883, port_ftp=990, port_web=8080):
         self.config = config
         self.registre = registre
+        self.port_web = port_web
+        self.cami_inventari = os.path.join(config.carpeta, "inventari.json")
+        self.inventari = None       # la llista de bobines, tal com la torna l'Apps Script
+        self.inventari_t = 0.0
+        self.vol_inventari = False
+        try:
+            with open(self.cami_inventari, encoding="utf-8") as f:
+                d = json.load(f)
+            self.inventari, self.inventari_t = d.get("inventari"), float(d.get("t") or 0)
+        except (OSError, ValueError):
+            pass
         self.port_mqtt = port_mqtt
         self.port_ftp = port_ftp
         self.impressores = {}
@@ -224,6 +248,11 @@ class Pont:
             url = self.config.d.get("apps_script")
             if not url:
                 continue
+            if self.vol_inventari or ara - self.inventari_t > 300:
+                self.vol_inventari = False
+                ok, error, _ = self._crida(url, {"accio": "inventari"})
+                if not ok:
+                    self.inventari_t = ara - 240   # ho torno a provar d'aquí a un minut
             snaps = [imp.per_inventari() for imp in list(self.impressores.values())]
             pendents = [s for s in snaps if self._cal_enviar(s, ara)]
             if not pendents:
@@ -250,10 +279,42 @@ class Pont:
             self.registre("Enviat a l'inventari a mà (%d impressores)" % len(snaps))
         return ok, error
 
+    def carrega(self, serial, ranura, uid):
+        """Posa una bobina de l'inventari a una ranura (o la treu)."""
+        url = self.config.d.get("apps_script")
+        if not url:
+            return False, "Encara no hi ha l'adreça de l'Apps Script."
+        ok, error, _ = self._crida(url, {"accio": "carrega", "impressora": serial,
+                                         "ranura": ranura, "bobina": uid or None})
+        if ok:
+            imp = self.impressores.get(serial)
+            nom = imp.cfg.get("nom") if imp else serial
+            b = next((x for x in (self.inventari or {}).get("bobines", []) if x.get("uid") == uid), None)
+            self.registre("%s · %s: %s" % (nom, ranura, ("%s %s" % (b["nom"], b["material"])) if b else "buida"))
+        return ok, error
+
     def _envia(self, url, impressores):
-        cos = json.dumps({"impressores": impressores, "enviat": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                          "font": "zenkai-pont " + VERSIO}).encode("utf-8")
+        ok, error, _ = self._crida(url, {
+            "impressores": impressores, "enviat": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "font": "zenkai-pont " + VERSIO,
+            "pont": {"web": "http://%s:%d" % (ip_local(), self.port_web), "versio": VERSIO}})
+        return ok, error
+
+    def _desa_inventari(self, inv):
+        self.inventari, self.inventari_t = inv, time.time()
+        try:
+            tmp = self.cami_inventari + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"inventari": inv, "t": self.inventari_t}, f, ensure_ascii=False)
+            os.replace(tmp, self.cami_inventari)
+        except OSError:
+            pass
+
+    def _crida(self, url, obj):
+        """POST a l'Apps Script. Torna (ok, error, resposta)."""
+        cos = json.dumps(obj).encode("utf-8")
         self.envia["intent"] = time.time()
+        resp = {}
         try:
             req = urllib.request.Request(url, data=cos, method="POST",
                                          headers={"Content-Type": "application/json"})
@@ -264,16 +325,18 @@ class Pont:
                 resp = json.loads(txt)
             except ValueError:
                 resp = {"ok": False, "error": "resposta estranya: " + txt[:120]}
+            if isinstance(resp.get("inventari"), dict):
+                self._desa_inventari(resp["inventari"])
             if resp.get("ok"):
                 self.envia.update(ok=True, error=None, ok_t=time.time())
-                return True, None
+                return True, None, resp
             error = resp.get("error") or "l'Apps Script diu que no"
         except urllib.error.HTTPError as e:
             error = "HTTP %s" % e.code
         except (urllib.error.URLError, OSError) as e:
             error = str(getattr(e, "reason", e))
         self.envia.update(ok=False, error=error)
-        return False, error
+        return False, error, resp
 
     def _desa_feines(self, ara):
         if ara - self._feines_t < 20:
@@ -284,7 +347,12 @@ class Pont:
     # ---------- per a la web ----------
     def estat(self):
         d = self.config.d
+        if d.get("apps_script") and time.time() - self.inventari_t > 60:
+            self.vol_inventari = True      # algú mira la web: que la llista de bobines sigui fresca
+            self.desperta.set()
         return {
+            "inventari_bobines": self.inventari,
+            "inventari_t": self.inventari_t or None,
             "versio": VERSIO, "arrencat": self.arrencat, "ara": time.time(),
             "inventari": INVENTARI,
             "apps_script": amaga_url(d.get("apps_script")),
@@ -409,6 +477,10 @@ def fabrica(pont):
                     pont.desperta.set()
                     pont.registre("Adreça de l'Apps Script canviada")
                     return self._json(200, {"ok": True})
+                if ruta == "/api/carrega":
+                    ok, error = pont.carrega(str(dades.get("serial") or ""), str(dades.get("ranura") or ""),
+                                             str(dades.get("bobina") or "") or None)
+                    return self._json(200 if ok else 502, {"ok": ok, "error": error})
                 if ruta == "/api/envia-ara":
                     ok, error = pont.envia_ara()
                     return self._json(200 if ok else 502, {"ok": ok, "error": error})
@@ -436,7 +508,7 @@ def main():
 
     registre = Registre()
     config = Config(a.dades)
-    pont = Pont(config, registre, port_mqtt=a.port_mqtt, port_ftp=a.port_ftp)
+    pont = Pont(config, registre, port_mqtt=a.port_mqtt, port_ftp=a.port_ftp, port_web=a.port)
     srv = Servidor((a.host, a.port), fabrica(pont))
     registre("Pont %s en marxa a http://%s:%d (%d impressores)" % (
         VERSIO, a.host, a.port, len(config.d["impressores"])))

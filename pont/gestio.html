@@ -51,6 +51,13 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:34px 0 10px}
 .r .sw{width:16px;height:16px;flex:none;border:1px solid var(--line-strong);border-radius:2px}
 .r .g{margin-left:auto;font-weight:600;white-space:nowrap}
 .r .g small{color:var(--ink-soft);font-weight:400}
+.r2{flex-wrap:wrap}
+.r2 select{flex:1 1 150px;min-width:0;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:6px 8px;font-size:13.5px}
+.r2 .det{flex-basis:100%;padding-left:97px;font-size:12px;color:var(--ink-soft);line-height:1.4}
+.r2 .det b{color:var(--blue);font-weight:600}
+.r2 .det .ko{color:var(--alert)}
+@media(max-width:420px){.r2 .det{padding-left:0}}
+a.btn{text-decoration:none;display:inline-block}
 .accions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btn{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:8px 13px;cursor:pointer;font-weight:500}
 .btn:hover{border-color:var(--ink)}
@@ -86,9 +93,10 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
 
 <div class="wrap">
 <header>
-  <div class="brand"><b>ZENKAI</b><i>3D STUDIO</i><a id="l-inv" href="#" target="_blank" rel="noopener">Inventari ↗</a></div>
+  <div class="brand"><b>ZENKAI</b><i>3D STUDIO</i></div>
   <h1>Pont de les impressores</h1>
   <div class="estatg" id="estatg">Carregant…</div>
+  <div class="accions"><a class="btn primary" id="l-inv" href="https://roninsilent.github.io/zenkai3dstudio/inventari.html#impressores" target="_blank" rel="noopener">Obre l'inventari ↗</a></div>
 </header>
 
 <h2>Impressores</h2>
@@ -172,7 +180,7 @@ function carrega(){
 }
 
 function pinta(){
-  $("l-inv").href=E.inventari;
+  $("l-inv").href=E.inventari+"#impressores";
   var env=E.enviament||{}, h=[];
   h.push('<span><span class="dot '+(env.ok?"ok":(env.ok===false?"ko":""))+'"></span>Inventari: <b>'+
     (!E.apps_script ? "sense adreça" : (env.ok ? "correcte" : (env.ok===false ? "error" : "encara res")))+'</b>'+
@@ -182,8 +190,10 @@ function pinta(){
   if(env.ok===false && env.error) h.push('<span class="err" style="margin:0">'+esc(env.error)+'</span>');
   $("estatg").innerHTML=h.join("");
 
-  var box=$("impressores");
-  if(!E.impressores.length){
+  var box=$("impressores"), ae=document.activeElement;
+  var triant = ocupat || (ae && ae.tagName==="SELECT" && box.contains(ae));
+  if(triant){ /* no li tregui el desplegable de sota els dits */ }
+  else if(!E.impressores.length){
     box.innerHTML='<div class="buit">Encara no hi ha cap impressora. Afegeix-la a sota amb la IP, el número de sèrie i el codi d\'accés.</div>';
   } else {
     box.innerHTML=E.impressores.map(function(p){
@@ -208,30 +218,22 @@ function pinta(){
       }
       var f=p.feina, pesos=(f&&f.pesos)||{}, ks=Object.keys(pesos);
       if(f && f.error) s+='<p class="err">'+esc(f.error)+'</p>';
-      if(ks.length){
-        var tot=ks.reduce(function(a,k){ return a+pesos[k]; },0);
-        s+='<div class="ranures"><div class="sub">'+(f.viva?'La peça':'La darrera peça')+' fa '+esc(g(tot))+
-          (f.fitxer?' · '+esc(f.fitxer.split("/").pop()):'')+'</div>'+
-          ks.map(function(k){
-            var fet=pesos[k]*(f.viva?p.progres:100)/100;
-            return '<div class="r"><span class="n">'+esc(nomRanura(k))+'</span><span>'+(f.viva?'porta':'ha gastat')+'</span>'+
-              '<span class="g">'+esc(g(fet))+' <small>de '+esc(g(pesos[k]))+'</small></span></div>';
-          }).join("")+'</div>';
-      }
-      if(p.ams && p.ams.length){
-        s+='<div class="ranures"><div class="sub">Què diu l\'AMS</div>'+p.ams.map(function(t){
-          return '<div class="r"><span class="n">'+esc(nomRanura(t.ranura))+'</span>'+
-            '<span class="sw" style="background:'+(t.color?'#'+esc(t.color):'transparent')+'"></span>'+
-            '<span>'+esc(t.tipus||"buida")+'</span>'+
-            (t.resta!=null&&t.resta>=0?'<span class="g"><small>'+esc(t.resta)+'%</small></span>':'')+'</div>';
-        }).join("")+'</div>';
-      }
+      s+=ranures(p, f, pesos, ks);
       s+='<div class="accions"><button class="btn" data-ed="'+esc(p.id)+'">Edita</button>'+
         '<button class="btn" data-rc="'+esc(p.id)+'">Torna a connectar</button>'+
         '<button class="btn danger" data-del="'+esc(p.id)+'">Treu-la</button></div></div>';
       return s;
     }).join("");
   }
+  if(!triant) Array.prototype.forEach.call(box.querySelectorAll("select[data-r]"),function(sel){
+    sel.onchange=function(){
+      ocupat=true; sel.disabled=true;
+      api("/api/carrega",{serial:sel.dataset.imp, ranura:sel.dataset.r, bobina:sel.value})
+        .then(function(){ toast(sel.value?"Desat a l'inventari":"Ranura buida"); })
+        .catch(function(e){ toast("No s'ha desat: "+((e&&e.error)||"error")); })
+        .then(function(){ ocupat=false; sel.disabled=false; sel.blur(); carrega(); });
+    };
+  });
   Array.prototype.forEach.call(box.querySelectorAll("[data-ed]"),function(b){ b.onclick=function(){ edita(b.dataset.ed); }; });
   Array.prototype.forEach.call(box.querySelectorAll("[data-rc]"),function(b){ b.onclick=function(){
     api("/api/impressora/reconnecta",{serial:b.dataset.rc}).then(function(){ toast("Hi torno a connectar"); carrega(); });
@@ -253,6 +255,49 @@ function pinta(){
   }).join("") || '<div class="t">Res encara.</div>';
   if(alDia) reg.scrollTop=0;
 }
+
+/* les bobines de l'inventari, ranura per ranura, amb el que diu l'AMS i el que porta gastat */
+function opcions(bob, sel){
+  var ll=bob.slice().sort(function(a,b){ return String(a.material).localeCompare(String(b.material)) || String(a.nom).localeCompare(String(b.nom),"ca"); });
+  var hi=!sel || ll.some(function(b){ return b.uid===sel; });
+  return '<option value="">— buida —</option>'+(hi?'':'<option value="'+esc(sel)+'" selected>una bobina que ja no és a l\'inventari</option>')+
+    ll.map(function(b){
+      return '<option value="'+esc(b.uid)+'"'+(b.uid===sel?' selected':'')+'>'+
+        esc(b.nom+' · '+b.material+(b.marca?' · '+b.marca:'')+(b.restant!=null?' ('+g(b.restant)+')':''))+'</option>';
+    }).join("");
+}
+function ranures(p, f, pesos, ks){
+  var inv=E.inventari_bobines, bob=(inv&&inv.bobines)||[], carr=((inv&&inv.carregades)||{})[p.id]||{};
+  var perUid={}; bob.forEach(function(b){ perUid[b.uid]=b; });
+  var ams={}; (p.ams||[]).forEach(function(t){ if(t.ranura) ams[t.ranura]=t; });
+  var ll=Object.keys(ams);
+  if(ll.indexOf("External Spool")<0) ll.push("External Spool");
+  ks.concat(Object.keys(carr)).forEach(function(k){ if(ll.indexOf(k)<0) ll.push(k); });
+  var tot=ks.reduce(function(a,k){ return a+pesos[k]; },0);
+  var h='<div class="ranures"><div class="sub">'+
+    (ks.length ? (f.viva?'La peça':'La darrera peça')+' fa '+esc(g(tot))+(f.fitxer?' ('+esc(f.fitxer.split("/").pop())+')':'')+'. ' : '')+
+    'Bobines de l\'inventari a cada ranura:</div>';
+  if(!inv) h+='<p class="ajuda">Encara no tinc la llista de bobines. Arriba de l\'inventari a través de l\'Apps Script: posa\'n l\'adreça a sota.</p>';
+  ll.forEach(function(k){
+    var t=ams[k], uid=carr[k]||"", b=perUid[uid];
+    var porta=(f && f.viva && pesos[k]) ? pesos[k]*p.progres/100 : null;
+    var det=[];
+    if(t && t.tipus) det.push("l'AMS hi veu "+esc(t.tipus)+(t.resta!=null&&t.resta>=0?" · "+esc(t.resta)+"%":""));
+    if(porta!=null) det.push("<b>porta "+esc(g(porta))+"</b> de "+esc(g(pesos[k])));
+    if(b && b.restant!=null) det.push("queden "+esc(g(Math.round(Math.max(0,b.restant-(porta||0))))));
+    if(b && t && t.tipus && b.material && b.material!=="?"){
+      var x=String(t.tipus).toUpperCase(), y=String(b.material).toUpperCase();
+      if(x.indexOf(y)!==0 && y.indexOf(x)!==0) det.push('<span class="ko">no lliga: l\'inventari diu '+esc(b.material)+'</span>');
+    }
+    if(porta!=null && !uid) det.push('<span class="ko">imprimeix d\'aquí i no hi ha cap bobina triada</span>');
+    h+='<div class="r r2"><span class="n">'+esc(nomRanura(k))+'</span>'+
+      '<span class="sw" title="color que diu l\'AMS" style="background:'+(t&&t.color?'#'+esc(t.color):'transparent')+'"></span>'+
+      '<select data-imp="'+esc(p.id)+'" data-r="'+esc(k)+'" aria-label="Bobina a '+esc(nomRanura(k))+'"'+(inv?'':' disabled')+'>'+opcions(bob,uid)+'</select>'+
+      (det.length?'<div class="det">'+det.join(" · ")+'</div>':'')+'</div>';
+  });
+  return h+'</div>';
+}
+var ocupat=false;
 
 function edita(serial){
   var c=(E.configurades||[]).filter(function(x){ return x.serial===serial; })[0];
