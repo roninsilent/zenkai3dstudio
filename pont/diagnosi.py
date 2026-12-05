@@ -64,9 +64,64 @@ def ftp(ip, codi, port=990, carpetes=("/", "/cache", "/sdcard", "/model", "/data
             f.close()
 
 
+def sonda(ip):
+    """Què hi ha als ports de fitxers, sense xifrar res."""
+    for port in (990, 21, 6000):
+        try:
+            s = socket.create_connection((ip, port), timeout=4)
+        except OSError as e:
+            print("   port %d: tancat (%s)" % (port, e))
+            continue
+        s.settimeout(3)
+        try:
+            d = s.recv(80)
+            print("   port %d: obert, diu %r" % (port, d[:60]))
+        except socket.timeout:
+            print("   port %d: obert, no diu res (espera que comencem)" % port)
+        finally:
+            s.close()
+    for nom, ctx in (("TLS 1.2 nivell 0", "nivell0"), ("TLS 1.3", "13")):
+        c = bambu._context_tls()
+        if ctx == "nivell0":
+            c.set_ciphers("DEFAULT:@SECLEVEL=0")
+        else:
+            c.maximum_version = ssl.TLSVersion.TLSv1_3
+        try:
+            t0 = time.time()
+            t = c.wrap_socket(socket.create_connection((ip, 990), timeout=15), server_hostname=ip)
+            t.settimeout(5)
+            print("   %s: %s en %.1f s, diu %r" % (nom, t.version(), time.time() - t0, t.recv(60)))
+            t.close()
+        except Exception as e:  # noqa: BLE001
+            print("   %s: %s" % (nom, e))
+
+
+def llista_alt(ip, codi):
+    f = bambu.FTPSImplicit(context=bambu._context_tls(), timeout=20)
+    f.connect(ip, 990)
+    try:
+        f.login("bblp", codi)
+        f.prot_p()
+        for cmd in ("NLST /", "MLSD /", "NLST /cache", "LIST -a /"):
+            try:
+                f.voidcmd("TYPE A")
+                trossos = []
+                r = f._llegeix_dades(cmd, trossos.append)
+                print("   %-12s -> %s | %r" % (cmd, r[:40], b"".join(trossos)[:200]))
+            except Exception as e:  # noqa: BLE001
+                print("   %-12s -> %s" % (cmd, str(e)[:90]))
+    finally:
+        f.close()
+
+
 def main():
     cfg = json.load(open(os.path.join(os.environ.get("ZP_DADES", "/dades"), "config.json")))
-    noms = [n.lower() for n in sys.argv[1:]]
+    noms = [n.lower() for n in sys.argv[1:] if not n.startswith("-")]
+    fondo = "--fondo" in sys.argv
+    try:
+        feines = json.load(open(os.path.join(os.environ.get("ZP_DADES", "/dades"), "feines.json")))
+    except (OSError, ValueError):
+        feines = {}
     for p in cfg.get("impressores", []):
         if noms and p.get("nom", "").lower() not in noms:
             continue
@@ -75,10 +130,19 @@ def main():
             print("   mqtt:", mqtt(p["ip"], p["codi"]))
         except Exception as e:  # noqa: BLE001
             print("   mqtt: error", e)
+        fe = feines.get(p.get("serial")) or {}
+        if fe:
+            print("   feina: %r · %r" % (fe.get("subtask"), fe.get("gcode")))
         try:
             ftp(p["ip"], p["codi"])
         except Exception as e:  # noqa: BLE001
             print("   ftp: error", type(e).__name__, e)
+        if fondo:
+            sonda(p["ip"])
+            try:
+                llista_alt(p["ip"], p["codi"])
+            except Exception as e:  # noqa: BLE001
+                print("   ftp alt: error", type(e).__name__, e)
 
 
 if __name__ == "__main__":
