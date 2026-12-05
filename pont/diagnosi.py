@@ -64,6 +64,32 @@ def ftp(ip, codi, port=990, carpetes=("/", "/cache", "/sdcard", "/model", "/data
             f.close()
 
 
+def informe(ip, serial, codi):
+    """Els camps de l'estat que parlen de l'emmagatzematge i del mode."""
+    import mqtt_mini
+    c = mqtt_mini.ClientMQTT(ip, 8883, "bblp", codi)
+    c.connecta()
+    try:
+        c.subscriu("device/%s/report" % serial)
+        c.publica("device/%s/request" % serial, bambu.PUSHALL)
+        fi = time.time() + 15
+        while time.time() < fi:
+            m = c.espera_missatge(1.0)
+            if not m:
+                continue
+            pr = json.loads(m[1]).get("print") or {}
+            if "gcode_state" not in pr:
+                continue
+            claus = sorted(k for k in pr if any(x in k.lower() for x in ("sd", "stor", "print_type", "upload", "file", "model", "net", "home_flag")))
+            for k in claus:
+                v = pr[k]
+                print("   %s = %s" % (k, json.dumps(v)[:120]))
+            return
+        print("   no ha arribat l'estat complet")
+    finally:
+        c.tanca()
+
+
 def sonda(ip):
     """Què hi ha als ports de fitxers, sense xifrar res."""
     for port in (990, 21, 6000):
@@ -137,6 +163,11 @@ def main():
             ftp(p["ip"], p["codi"])
         except Exception as e:  # noqa: BLE001
             print("   ftp: error", type(e).__name__, e)
+        if "--estat" in sys.argv:
+            try:
+                informe(p["ip"], p["serial"], p["codi"])
+            except Exception as e:  # noqa: BLE001
+                print("   estat: error", e)
         if fondo:
             sonda(p["ip"])
             try:
