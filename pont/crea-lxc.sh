@@ -59,9 +59,8 @@ pct exec "$CTID" -- bash -c "
 "
 
 echo
-echo "Fet. Contenidor $CTID."
-echo "  Inventari: http://$ADR:8080/"
-echo "  Gestió:    http://$ADR:8080/pont"
-echo "  (a casa també http://$NOM.local:8080/; amb la VPN, fes servir l'adreça IP)"
+echo "Fet. Contenidor $CTID. Web de gestió:"
+echo "  http://$ADR:8080"
+echo "  http://$NOM.local:8080   (des de la xarxa de casa; amb la VPN, fes servir l'adreça IP)"
 echo "Per actualitzar-lo més endavant:"
 echo "  pct exec $CTID -- bash -c 'cd /opt/zenkai3dstudio && git pull && bash pont/instal-la.sh'"

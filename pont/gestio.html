@@ -96,7 +96,7 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
   <div class="brand"><b>ZENKAI</b><i>3D STUDIO</i></div>
   <h1>Pont de les impressores</h1>
   <div class="estatg" id="estatg">Carregant…</div>
-  <div class="accions"><a class="btn primary" id="l-inv" href="/inventari.html#impressores">Obre l'inventari</a></div>
+  <div class="accions"><a class="btn primary" id="l-inv" href="https://roninsilent.github.io/zenkai3dstudio/inventari.html#impressores" target="_blank" rel="noopener">Obre l'inventari ↗</a></div>
 </header>
 
 <h2>Impressores</h2>
@@ -116,6 +116,16 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
   <div class="accions">
     <button class="btn primary" type="submit" id="i-desa">Afegeix-la</button>
     <button class="btn" type="button" id="i-cancel" hidden>Cancel·la</button>
+  </div>
+</form>
+
+<h2>Connexió amb l'inventari</h2>
+<form class="card" id="f-as">
+  <label>Adreça de l'Apps Script<input id="a-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+  <p class="ajuda" id="a-ara"></p>
+  <div class="accions">
+    <button class="btn primary" type="submit">Desa l'adreça</button>
+    <button class="btn" type="button" id="a-prova">Envia l'estat ara</button>
   </div>
 </form>
 
@@ -171,13 +181,14 @@ function carrega(){
 }
 
 function pinta(){
-  var nb=((E.inventari_bobines||{}).bobines||[]).length, h=[];
-  var con=E.impressores.filter(function(p){ return p.connectada; }).length;
-  h.push('<span><span class="dot '+(con?"ok":(E.impressores.length?"ko":""))+'"></span>'+
-    (E.impressores.length ? '<b>'+con+'</b> de '+E.impressores.length+' impressores connectades' : 'Cap impressora encara')+'</span>');
-  h.push('<span>Inventari: <b>'+nb+'</b> bobines</span>');
+  $("l-inv").href=E.inventari+"#impressores";
+  var env=E.enviament||{}, h=[];
+  h.push('<span><span class="dot '+(env.ok?"ok":(env.ok===false?"ko":""))+'"></span>Inventari: <b>'+
+    (!E.apps_script ? "sense adreça" : (env.ok ? "correcte" : (env.ok===false ? "error" : "encara res")))+'</b>'+
+    (env.ok_t?' <span class="sub">· enviat '+esc(fa(env.ok_t))+'</span>':'')+'</span>');
   h.push('<span>En marxa '+esc(fa(E.arrencat).replace("fa ",""))+'</span>');
   h.push('<span>Versió '+esc(E.versio)+'</span>');
+  if(env.ok===false && env.error) h.push('<span class="err" style="margin:0">'+esc(env.error)+'</span>');
   $("estatg").innerHTML=h.join("");
 
   var box=$("impressores"), ae=document.activeElement;
@@ -203,7 +214,8 @@ function pinta(){
         }
         s+='<div class="dades"><span>broquet <b>'+esc(p.broquet!=null?Math.round(p.broquet)+" °C":"—")+'</b></span>'+
           '<span>llit <b>'+esc(p.llit!=null?Math.round(p.llit)+" °C":"—")+'</b></span>'+
-          '<span>darrer missatge '+esc(fa(p.darrer_missatge))+'</span></div>';
+          '<span>darrer missatge '+esc(fa(p.darrer_missatge))+'</span>'+
+          '<span>enviat a l\'inventari '+esc(fa(p.enviat))+'</span></div>';
       }
       var f=p.feina, pesos=(f&&f.pesos)||{}, ks=Object.keys(pesos);
       if(f && f.error) s+='<p class="err">'+esc(f.error)+'</p>';
@@ -244,6 +256,7 @@ function pinta(){
     netejaForm(); $("i-nom").value=v.nom; $("i-ip").value=v.ip; $("i-serial").value=v.serial;
     $("i-codi").focus(); toast("Escriu-hi el codi d'accés de la pantalla de la impressora");
   }; });
+  $("a-ara").textContent = E.apps_script ? "Ara: "+E.apps_script : "Encara no hi ha cap adreça: sense això, el pont no pot escriure a l'inventari.";
   $("p-ara").textContent = E.amb_contrasenya ? "Ara la web demana contrasenya." : "Ara la web no demana contrasenya: qualsevol de la xarxa de casa la pot obrir.";
   $("p-surt").hidden = !E.amb_contrasenya;
 
@@ -276,7 +289,7 @@ function ranures(p, f, pesos, ks){
   var h='<div class="ranures"><div class="sub">'+
     (ks.length ? (f.viva?'La peça':'La darrera peça')+' fa '+esc(g(tot))+(f.fitxer?' ('+esc(f.fitxer.split("/").pop())+')':'')+'. ' : '')+
     'Bobines de l\'inventari a cada ranura:</div>';
-  if(!bob.length) h+='<p class="ajuda">L\'inventari encara és buit: hi pots afegir les bobines des de <a href="/inventari.html">l\'inventari</a>.</p>';
+  if(!inv) h+='<p class="ajuda">Encara no tinc la llista de bobines. Arriba de l\'inventari a través de l\'Apps Script: posa\'n l\'adreça a sota.</p>';
   ll.forEach(function(k){
     var t=ams[k], uid=carr[k]||"", b=perUid[uid];
     var porta=(f && f.viva && pesos[k]) ? pesos[k]*p.progres/100 : null;
@@ -318,6 +331,17 @@ $("f-imp").onsubmit=function(ev){
     .then(function(){ toast(editant?"Desada":"Afegida: m'hi connecto"); netejaForm(); carrega(); })
     .catch(function(e){ if(e&&e.error) toast(e.error); });
 };
+$("f-as").onsubmit=function(ev){
+  ev.preventDefault();
+  api("/api/apps-script",{url:$("a-url").value}).then(function(){ $("a-url").value=""; toast("Adreça desada"); carrega(); })
+    .catch(function(e){ if(e&&e.error) toast(e.error); });
+};
+$("a-prova").onclick=function(){
+  var b=this; b.disabled=true;
+  api("/api/envia-ara",{}).then(function(){ toast("L'inventari ho ha rebut"); })
+    .catch(function(e){ if(e&&e.error) toast("No ha anat bé: "+e.error); })
+    .then(function(){ b.disabled=false; carrega(); });
+};
 $("f-pass").onsubmit=function(ev){
   ev.preventDefault();
   var nova=$("p-nova").value;
@@ -326,10 +350,7 @@ $("f-pass").onsubmit=function(ev){
 $("p-surt").onclick=function(){ api("/api/surt",{}).then(function(){ location.reload(); }); };
 $("f-entra").onsubmit=function(ev){
   ev.preventDefault();
-  api("/api/entra",{contrasenya:$("e-pass").value}).then(function(){
-    var torna=new URLSearchParams(location.search).get("torna");
-    if(torna && torna.charAt(0)==="/" && torna.charAt(1)!=="/"){ location.href=torna; return; }
-    $("e-pass").value=""; $("e-err").hidden=true; carrega(); })
+  api("/api/entra",{contrasenya:$("e-pass").value}).then(function(){ $("e-pass").value=""; $("e-err").hidden=true; carrega(); })
     .catch(function(e){ $("e-err").textContent=(e&&e.error)||"No ha anat bé"; $("e-err").hidden=false; });
 };
 carrega();
