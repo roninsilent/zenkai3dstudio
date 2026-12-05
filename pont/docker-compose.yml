@@ -1,0 +1,25 @@
+# Zenkai3D · la passarel·la de les impressores.
+#
+# Es construeix directament des del repositori: no cal descarregar res.
+#   docker compose up -d --build
+# A Portainer: Stacks › Add stack › enganxa aquest fitxer › Deploy.
+# Per actualitzar-la: torna-la a desplegar amb «re-pull/rebuild».
+#
+# La web de gestió queda a http://IP-DE-LA-MÀQUINA-DOCKER:8090
+services:
+  zenkai-pont:
+    build: https://github.com/roninsilent/zenkai3dstudio.git#main:pont
+    image: zenkai-pont:latest
+    container_name: zenkai-pont
+    # xarxa de la màquina: les impressores s'anuncien amb difusió UDP (port
+    # 2021) i des d'una xarxa de Docker aïllada no se sentirien
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      ZP_PORT: "8090"
+      TZ: Europe/Madrid
+    volumes:
+      - dades:/dades
+
+volumes:
+  dades:

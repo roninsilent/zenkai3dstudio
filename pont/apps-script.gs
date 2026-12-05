@@ -5,8 +5,7 @@
    escriure al Drive amb els permisos de l'inventari, i l'inventari (una
    pàgina de GitHub) no pot parlar amb res de casa. Aquest script fa de
    bústia: el pont li envia l'estat de cada impressora amb un POST i ell
-   l'escriu a zenkai3d-impressores.json, que l'inventari llegeix. (El
-   blueprint de ha/ fa el mateix des del Home Assistant, si mai cal.)
+   l'escriu a zenkai3d-impressores.json, que l'inventari llegeix.
 
    Va al compte zenkai3dstudio@gmail.com, publicat com a aplicació web:
      Executa com a: jo · Qui hi té accés: qualsevol persona.
