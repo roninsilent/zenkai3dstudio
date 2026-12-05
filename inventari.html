@@ -390,7 +390,35 @@ nav::-webkit-scrollbar{display:none}
 .ranura{display:flex;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .ranura .rn{flex:none;width:70px;font-size:12.5px;color:var(--ink-soft);font-weight:600}
 .ranura .sw{width:16px;height:16px;flex:none;border:1px solid var(--line-strong);border-radius:2px}
-.ranura select{flex:1;min-width:0}
+.ranura .tria{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--ink);border-radius:var(--r);padding:6px 10px;font:inherit;font-size:13.5px;cursor:pointer}
+.ranura .tria:hover{border-color:var(--ink)}
+.ranura .tria span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranura .tria.buida{color:var(--ink-soft)}
+.hist-l .btn{padding:3px 9px;font-size:12.5px}
+/* ---------- selector de bobines ---------- */
+.sheet.tria-sheet{display:flex;flex-direction:column;gap:7px;height:min(680px,92vh);overflow:hidden;padding:18px 18px 12px}
+.tria-sheet input[type=search]{width:100%;flex:none}
+.tria-sheet h3{flex:none}
+.tria-f{display:flex;gap:5px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;flex:none}
+.tria-f::-webkit-scrollbar{display:none}
+.tria-f:empty{display:none}
+.tria-f button{flex:none;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:20px;
+  padding:4px 11px;font-size:12.5px;cursor:pointer;font-weight:500;white-space:nowrap}
+.tria-f button.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.tria-f .pt{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid var(--line-strong);margin-right:5px;vertical-align:-1px}
+.tria-llista{flex:1;overflow:auto;margin:3px -18px 0;padding:0 18px;border-top:1px solid var(--line)}
+.tria-b{display:flex;gap:10px;align-items:center;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);
+  background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.tria-b:hover{background:var(--paper)}
+.tria-b.sel{font-weight:600}
+.tria-b.fora{opacity:.55}
+.tria-b .sw{width:24px;height:24px;flex:none;border:1px solid var(--line-strong);border-radius:2px}
+.tria-b .m{flex:1;min-width:0}
+.tria-b .m small{display:block;color:var(--ink-soft);font-size:12px;font-weight:400;margin-top:1px}
+.tria-b .tq{flex:none;font-size:12.5px;font-weight:600;text-align:right}
+.tria-b .tq small{display:block;font-weight:400;color:var(--ink-soft)}
+.tria-peu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:4px;flex:none}
 .ranura .g{flex:none;font-size:12.5px;font-weight:600;color:var(--brand-blue);text-align:right;min-width:48px}
 .ranura .g:empty{min-width:0}
 .imp-peu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-soft)}
@@ -403,11 +431,6 @@ nav::-webkit-scrollbar{display:none}
 .hist-l .rn{flex:none;width:70px}
 .hist-l select{flex:1 1 170px;min-width:0;font-size:12.5px;padding:4px 6px}
 .hist-l .hg{margin-left:auto;font-weight:600;white-space:nowrap}
-.passos{font-size:13.5px;line-height:1.55;padding-left:20px;max-width:66ch}
-.passos li{margin:0 0 8px}
-.passos code{font-size:12px;background:var(--paper);border:1px solid var(--line);padding:0 4px;border-radius:2px;word-break:break-all}
-details.ajuda{margin-top:28px}
-details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
 
 .ver{display:inline-block;margin-left:7px;padding:2px 9px;border-radius:999px;background:var(--brand-blue);
   color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap;vertical-align:2px}
@@ -505,23 +528,9 @@ details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
 <section id="view-impressores" hidden>
   <h2>Què hi ha a cada impressora</h2>
   <p class="note" id="imp-pont" hidden></p>
-  <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, el pont de casa avisa cada vegada que la peça avança i aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
   <div id="imp-llista"></div>
   <h2 id="imp-hist-t" hidden>Últimes impressions</h2>
   <div id="imp-hist"></div>
-  <details class="ajuda" id="imp-ajuda">
-    <summary>Com es connecta amb les impressores</summary>
-    <ol class="passos">
-      <li>Obre aquesta pàgina amb la sessió de Google: crea al Drive el fitxer <code>zenkai3d-impressores.json</code>, que és on escriu el pont.</li>
-      <li>A <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi el codi de <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/apps-script.gs" target="_blank" rel="noopener">apps-script.gs</a>. No cal cap clau: el pont en genera una i l'script es queda la primera que li arriba.</li>
-      <li>Publica'l com a aplicació web: que s'executi com a tu i que hi pugui accedir qualsevol persona. Copia l'adreça que acaba en <code>/exec</code>.</li>
-      <li>Desplega la passarel·la al Docker de casa (a Portainer: Stacks › Add stack) amb el fitxer <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/docker-compose.yml" target="_blank" rel="noopener">docker-compose.yml</a>. La seva web de gestió queda al port 8070 d'aquella màquina.</li>
-      <li>A la web de gestió, enganxa-hi l'adreça de l'Apps Script i afegeix-hi les impressores: surten soles, i només cal escriure el codi d'accés de la pantalla de cada una.</li>
-      <li>Prem «Envia l'estat ara» a la web de gestió: les impressores apareixen aquí i ja pots dir quina bobina hi ha a cada ranura.</li>
-      <li>Si a més apuntes les impressions al registre, apaga-hi el descompte automàtic: si no, la mateixa peça sortiria dues vegades de la bobina.</li>
-    </ol>
-    <p class="note">Més detalls a <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/LLEGEIX-M.md" target="_blank" rel="noopener">pont/LLEGEIX-M.md</a>.</p>
-  </details>
 </section>
 
 <section id="view-colors" hidden>
@@ -591,6 +600,24 @@ details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
   <pre class="prompt" id="prompt-box"></pre>
 </section>
 </main>
+</div>
+
+<div class="overlay" id="tria" hidden>
+  <div class="sheet tria-sheet" role="dialog" aria-modal="true" aria-labelledby="tria-t">
+    <h3 id="tria-t"></h3>
+    <input type="search" id="tria-q" placeholder="Cerca un color, una marca…" autocomplete="off" enterkeyhint="search">
+    <div class="tria-f" id="tria-mat" aria-label="Material"></div>
+    <div class="tria-f" id="tria-marca" aria-label="Marca"></div>
+    <div class="tria-f" id="tria-color" aria-label="Color"></div>
+    <div class="tria-llista" id="tria-llista"></div>
+    <div class="tria-peu">
+      <label class="note chk" style="display:flex"><input type="checkbox" id="tria-esg"> Esgotades</label>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="tria-neteja" hidden>Treu els filtres</button>
+      <button class="btn" type="button" id="tria-extra" hidden></button>
+      <button class="btn" type="button" id="tria-tanca">Tanca</button>
+    </div>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -1847,18 +1874,111 @@ function carrega(pid, ranura, uid){
   if(tret) toast("L'he treta de "+tret+": una bobina només pot ser a un lloc");
 }
 
-function opcionsBobina(sel, buida){
-  /* totes les bobines de l'inventari; les esgotades, al final */
-  var llista = items.slice().sort(function(a,b){
-    return ((qtyOf(a)>0?0:1)-(qtyOf(b)>0?0:1)) ||
-      String(a.material).localeCompare(String(b.material)) || String(nomColor(a)).localeCompare(String(nomColor(b)),"ca");
-  });
-  return '<option value="">'+esc(buida)+'</option>'+llista.map(function(it){
-    var g = obertaG(it), fora = qtyOf(it)<=0;
-    return '<option value="'+esc(it.uid)+'"'+(it.uid===sel?' selected':'')+'>'+
-      esc(nomBobina(it)+(fora ? " (esgotada)" : (g!=null ? " ("+fmtG(g)+")" : "")))+'</option>';
-  }).join("");
+/* ---------- selector de bobines: cercador i filtres ---------- */
+var FAM_HEX = {blanc:"#F4F4F4", negre:"#111111", gris:"#8A8F96", vermell:"#D0312D", marro:"#7B4A2A", taronja:"#F08A24",
+  groc:"#F2C81F", verd:"#3C9A4E", turquesa:"#2BB3B1", blau:"#2F6FD6", lila:"#8A5CC7", rosa:"#E86AA8"};
+var FAM_NOM = {blanc:"Blanc", negre:"Negre", gris:"Gris", vermell:"Vermell", marro:"Marró", taronja:"Taronja",
+  groc:"Groc", verd:"Verd", turquesa:"Turquesa", blau:"Blau", lila:"Lila", rosa:"Rosa"};
+var FAM_ORDRE = Object.keys(FAM_HEX);
+/* els filtres es mantenen d'una ranura a l'altra: si omples l'AMS de PLA, no cal tornar-lo a triar */
+var TRIA = {f:{material:{}, marca:{}, fam:{}}, esg:false, q:"", sel:"", lloc:null, tria:null, extra:null};
+function famsDe(it){
+  var out = [];
+  colorsOf(it).forEach(function(c){ var f = familia(normHex(c.hex)||"#9AA0A6"); if(out.indexOf(f)<0) out.push(f); });
+  return out;
 }
+function onEs(uid){
+  var out = null;
+  Object.keys(carregades).forEach(function(p){
+    var r = carregades[p] || {};
+    Object.keys(r).forEach(function(k){ if(r[k]===uid && !out) out = {p:p, k:k}; });
+  });
+  return out;
+}
+function nomImp(pid){
+  var p = impLlista().filter(function(x){ return x.id===pid; })[0];
+  return p ? (p.nom||p.id) : pid;
+}
+function passaTria(it, menys){
+  var f = TRIA.f;
+  if(!TRIA.esg && qtyOf(it)<=0 && it.uid!==TRIA.sel) return false;
+  if(menys!=="material" && Object.keys(f.material).length && !f.material[it.material||"?"]) return false;
+  if(menys!=="marca" && Object.keys(f.marca).length && !f.marca[it.marca||"—"]) return false;
+  if(menys!=="fam" && Object.keys(f.fam).length && !famsDe(it).some(function(x){ return f.fam[x]; })) return false;
+  if(TRIA.q){
+    var hay = normMarca([nomColor(it), it.material, it.marca, it.variant, it.acabat, it.patro, it.notes]
+      .concat(famsDe(it).map(function(x){ return FAM_NOM[x]; })).join(" "));
+    if(!TRIA.q.split(/\s+/).every(function(w){ return hay.indexOf(w)>=0; })) return false;
+  }
+  return true;
+}
+function filtresActius(){
+  return Object.keys(TRIA.f).some(function(g){ return Object.keys(TRIA.f[g]).length; }) || !!TRIA.q;
+}
+function pintaTria(){
+  var f = TRIA.f, alfa = function(a,b){ return String(a).localeCompare(String(b),"ca"); };
+  /* cada fila de xips només ensenya el que encara deixa alguna bobina, amb els altres filtres posats */
+  function xips(g, clausDe, nomDe, ordre, punt){
+    var hi = {};
+    items.forEach(function(it){ if(passaTria(it, g)) [].concat(clausDe(it)).forEach(function(k){ hi[k] = 1; }); });
+    Object.keys(f[g]).forEach(function(k){ hi[k] = 1; });
+    var ks = Object.keys(hi).sort(ordre);
+    if(ks.length<2 && !Object.keys(f[g]).length) return "";
+    return ks.map(function(k){
+      return '<button type="button" class="'+(f[g][k]?'on':'')+'" data-g="'+g+'" data-k="'+esc(k)+'">'+
+        (punt ? '<i class="pt" style="background:'+punt(k)+'"></i>' : '')+esc(nomDe(k))+'</button>';
+    }).join("");
+  }
+  $("tria-mat").innerHTML = xips("material", function(it){ return it.material||"?"; }, function(k){ return k; }, alfa);
+  $("tria-marca").innerHTML = xips("marca", function(it){ return it.marca||"—"; },
+    function(k){ return k==="—" ? "Sense marca" : k; }, alfa);
+  $("tria-color").innerHTML = xips("fam", famsDe, function(k){ return FAM_NOM[k]||k; },
+    function(a,b){ return FAM_ORDRE.indexOf(a)-FAM_ORDRE.indexOf(b); }, function(k){ return FAM_HEX[k]||"#999"; });
+  var llista = items.filter(function(it){ return passaTria(it); }).sort(function(a,b){
+    return ((b.uid===TRIA.sel)-(a.uid===TRIA.sel)) || ((qtyOf(a)>0?0:1)-(qtyOf(b)>0?0:1)) ||
+      alfa(a.material, b.material) || alfa(nomColor(a), nomColor(b));
+  });
+  $("tria-llista").innerHTML = llista.length ? llista.map(function(it){
+    var g = obertaG(it), q = qtyOf(it), fora = q<=0, on = onEs(it.uid), lloc = TRIA.lloc;
+    var aqui = on && lloc && on.p===lloc.p && on.k===lloc.k;
+    var sub = [it.material, it.marca].filter(Boolean).join(" · ");
+    if(on && !aqui) sub += (sub ? " · " : "")+"ara a "+nomImp(on.p)+" "+nomRanura(on.k);
+    return '<button type="button" class="tria-b'+(it.uid===TRIA.sel?' sel':'')+(fora?' fora':'')+'" data-u="'+esc(it.uid)+'">'+
+      '<span class="sw" style="background:'+esc(gradCss(it))+'"></span>'+
+      '<span class="m">'+esc(nomColor(it))+'<small>'+esc(sub)+'</small></span>'+
+      '<span class="tq">'+esc(fora ? "esgotada" : (g!=null ? fmtG(g) : ""))+(q>1 ? '<small>'+q+' bobines</small>' : '')+'</span></button>';
+  }).join("") : '<p class="note" style="padding:16px 0">Cap bobina amb aquests filtres.</p>';
+  $("tria-neteja").hidden = !filtresActius();
+}
+function obreTria(o){
+  TRIA.sel = o.sel || ""; TRIA.lloc = o.lloc || null; TRIA.tria = o.tria; TRIA.extra = o.extra || null;
+  TRIA.q = ""; $("tria-q").value = "";
+  $("tria-esg").checked = TRIA.esg;
+  $("tria-t").textContent = o.titol;
+  var ex = $("tria-extra");
+  ex.hidden = !TRIA.extra; ex.textContent = TRIA.extra ? TRIA.extra.text : "";
+  pintaTria();
+  $("tria").hidden = false;
+  $("tria-llista").scrollTop = 0;
+  if(window.matchMedia && matchMedia("(hover:hover)").matches) $("tria-q").focus();
+}
+function tancaTria(){ $("tria").hidden = true; TRIA.tria = TRIA.extra = null; }
+$("tria").onclick = function(e){
+  if(e.target===this){ tancaTria(); return; }
+  var x = e.target.closest("[data-g]"), b = e.target.closest("[data-u]");
+  if(x){
+    var g = TRIA.f[x.dataset.g], k = x.dataset.k;
+    if(g[k]) delete g[k]; else g[k] = 1;
+    pintaTria(); return;
+  }
+  if(b && TRIA.tria){ var fn = TRIA.tria; tancaTria(); fn(b.dataset.u); }
+};
+$("tria-q").oninput = function(){ TRIA.q = normMarca(this.value).trim(); pintaTria(); };
+$("tria-esg").onchange = function(){ TRIA.esg = this.checked; pintaTria(); };
+$("tria-neteja").onclick = function(){ TRIA.f = {material:{}, marca:{}, fam:{}}; TRIA.q = ""; $("tria-q").value = ""; pintaTria(); };
+$("tria-tanca").onclick = tancaTria;
+$("tria-extra").onclick = function(){ var ex = TRIA.extra; tancaTria(); if(ex) ex.fn(); };
+document.addEventListener("keydown", function(e){ if(e.key==="Escape" && !$("tria").hidden) tancaTria(); });
 
 function renderViu(){
   var box = $("viu"); if(!box) return;
@@ -1886,8 +2006,8 @@ function renderImpressores(){
   var pont = IMP && IMP.pont, ep = $("imp-pont");
   if(ep){
     ep.hidden = !(pont && pont.web);
-    if(pont && pont.web) ep.innerHTML = 'La web del pont és a <a href="'+esc(pont.web)+'" target="_blank" rel="noopener">'+
-      esc(pont.web.replace(/^https?:\/\//,""))+'</a> (des de la xarxa de casa o amb la VPN).';
+    if(pont && pont.web) ep.innerHTML = 'Pont: <a href="'+esc(pont.web)+'" target="_blank" rel="noopener">'+
+      esc(pont.web.replace(/^https?:\/\//,""))+'</a>';
   }
   var ps = impLlista(), h = "";
   if(!ps.length){
@@ -1895,9 +2015,8 @@ function renderImpressores(){
     h = '<div class="empty-state"><b>Encara no ha arribat res de les impressores</b>'+
       (senseSessio
         ? "Per veure les impressores cal entrar amb el compte de Google: l'estat arriba a través del Drive."
-        : "Quan el pont enviï l'estat d'alguna impressora, aquí podràs dir quina bobina hi ha a cada ranura. Els passos són a sota.")+
+        : "Quan el pont enviï l'estat d'alguna impressora, sortirà aquí.")+
       '</div>';
-    $("imp-ajuda").open = true;
   }
   ps.forEach(function(p){
     var e = estatDe(p), viu = imprimeix(p);
@@ -1906,17 +2025,17 @@ function renderImpressores(){
     h += '<div class="imp" data-imp="'+esc(p.id)+'"><div class="imp-cap"><b>'+esc(p.nom||p.id)+'</b>'+
       '<span class="estat '+e[1]+'">'+esc(e[0])+(viu ? ' · '+Math.round(p.progres||0)+'%' : '')+'</span>'+
       '<span class="note">'+esc(haFa(p.vist))+'</span></div>';
-    if(callat) h += '<div class="avis">El pont no diu res d\'aquesta impressora des de '+esc(quan(p.vist))+
-      '. Si la màquina del pont s\'ha aturat, el que porta gastat no s\'actualitza.</div>';
-    if(viu && !Object.keys(p.pesos||{}).length) h += '<div class="avis">Imprimeix, però encara no sé quant pesa la peça i sense això no puc restar res. El pont el treu del fitxer que hi ha a la impressora: a la seva web de gestió hi diu si l\'ha trobat.</div>';
+    if(callat) h += '<div class="avis">El pont no en diu res des de '+esc(quan(p.vist))+'.</div>';
+    if(viu && !Object.keys(p.pesos||{}).length) h += '<div class="avis">Encara no sé quant pesa aquesta peça.</div>';
     var r = carregades[p.id] || {};
     ranuresDe(p).forEach(function(k){
       var c = perRanura[k], uid = r[k] || "", it = uid ? byUid(uid) : null;
       h += '<div class="ranura"><span class="rn">'+esc(nomRanura(k))+'</span>'+
-        '<span class="sw" style="background:'+(it ? esc(gradCss(it)) : 'transparent')+'"></span>'+
-        '<select data-r="'+esc(k)+'" aria-label="Bobina a '+esc(nomRanura(k))+'">'+opcionsBobina(uid,"— buida —")+'</select>'+
+        '<button type="button" class="tria'+(it ? '' : ' buida')+'" data-r="'+esc(k)+'" aria-label="Bobina a '+esc(nomRanura(k))+'">'+
+          '<span class="sw" style="background:'+(it ? esc(gradCss(it)) : 'transparent')+'"></span>'+
+          '<span>'+esc(it ? nomBobina(it)+(obertaG(it)!=null ? " · "+fmtG(obertaG(it)) : "") : (uid ? "una bobina que ja no hi és" : "Buida"))+'</span></button>'+
         '<span class="g">'+(c ? esc(fmtG(c.g)) : '')+'</span></div>';
-      if(c && !bobinaDe(c)) h += '<div class="avis">Imprimeix de '+esc(nomRanura(k))+' i no hi ha cap bobina triada: tria-la i els grams hi aniran.</div>';
+      if(c && !bobinaDe(c)) h += '<div class="avis">Imprimeix d\'aquí i no hi ha cap bobina triada.</div>';
     });
     /* si la impressora encara no ha dit quins AMS té, es pot triar a mà */
     var n = amsDe(p.id), sap = Array.isArray(p.ranures) && p.ranures.length;
@@ -1926,8 +2045,13 @@ function renderImpressores(){
   box.innerHTML = h;
   Array.prototype.forEach.call(box.querySelectorAll(".imp"), function(el){
     var pid = el.dataset.imp;
-    Array.prototype.forEach.call(el.querySelectorAll("select[data-r]"), function(s){
-      s.onchange = function(){ carrega(pid, s.dataset.r, s.value||null); };
+    Array.prototype.forEach.call(el.querySelectorAll("button[data-r]"), function(b){
+      b.onclick = function(){
+        var k = b.dataset.r, ara = (carregades[pid]||{})[k] || "";
+        obreTria({titol: nomImp(pid)+" · "+nomRanura(k), sel: ara, lloc: {p:pid, k:k},
+          tria: function(u){ carrega(pid, k, u); },
+          extra: ara ? {text: "Deixa-la buida", fn: function(){ carrega(pid, k, null); }} : null});
+      };
     });
     var a = el.querySelector("select[data-ams]");
     if(a) a.onchange = function(){
@@ -1959,8 +2083,7 @@ function renderHist(){
       tot += g; if(e!=null) eur += e; else totsAmbPreu = false;
       var qui, nota = "";
       if(c.final && !uid && !a){
-        qui = '<select data-c="'+esc(c.id)+'">'+opcionsBobina("","De quina bobina era?")+
-          '<option value="__no">No és de l\'inventari</option></select>';
+        qui = '<button type="button" class="btn" data-c="'+esc(c.id)+'">De quina bobina era?</button>';
       } else {
         qui = '<span>'+esc(it ? nomBobina(it) : (uid ? "una bobina que ja no hi és" : "sense bobina"))+'</span>';
         if(a && a.no) nota = "no és de l'inventari";
@@ -1976,13 +2099,12 @@ function renderHist(){
       '<span class="spacer"></span><span>'+esc(fmtG(tot))+(totsAmbPreu && eur>0 ? ' · '+esc(fmtEur(eur)) : '')+'</span></div>'+
       linies+'</div>';
   }).join("");
-  Array.prototype.forEach.call(box.querySelectorAll("select[data-c]"), function(s){
-    s.onchange = function(){
-      if(!s.value) return;
-      normConsum();
-      if(s.value==="__no"){ consum.aplicats[s.dataset.c] = {t:Date.now(), no:1}; recalcViu(); persist(); return; }
-      consum.assignats[s.dataset.c] = s.value;
-      aplicaConsums();
+  Array.prototype.forEach.call(box.querySelectorAll("button[data-c]"), function(b){
+    b.onclick = function(){
+      var id = b.dataset.c;
+      obreTria({titol: "De quina bobina era?",
+        tria: function(u){ normConsum(); consum.assignats[id] = u; aplicaConsums(); },
+        extra: {text: "No és de l'inventari", fn: function(){ normConsum(); consum.aplicats[id] = {t:Date.now(), no:1}; recalcViu(); persist(); }}});
     };
   });
 }

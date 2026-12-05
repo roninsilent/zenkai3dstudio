@@ -31,6 +31,8 @@ def _context_tls():
     ctx.verify_mode = ssl.CERT_NONE   # certificat propi de la impressora
     # la impressora tanca el canal de dades sense l'adéu de TLS
     ctx.options |= getattr(ssl, "OP_IGNORE_UNEXPECTED_EOF", 0)
+    # la P2S no contesta mai una salutació TLS 1.3 i la connexió es queda penjada
+    ctx.maximum_version = ssl.TLSVersion.TLSv1_2
     return ctx
 
 
@@ -61,11 +63,8 @@ class FTPSImplicit(ftplib.FTP_TLS):
                                             session=self.sock.session)
         return conn, mida
 
-    def baixa(self, cami, escriu, bloc=65536):
-        """RETR sense el tancament net de TLS que fa ftplib: la impressora
-        no el contesta i ftplib s'hi queda encallat o peta."""
-        self.voidcmd("TYPE I")
-        conn = self.transfercmd("RETR " + cami)
+    def _llegeix_dades(self, cmd, escriu, bloc=65536):
+        conn = self.transfercmd(cmd)
         try:
             while True:
                 try:
@@ -78,6 +77,24 @@ class FTPSImplicit(ftplib.FTP_TLS):
         finally:
             conn.close()
         return self.voidresp()
+
+    def llista(self, cami):
+        """Noms dels fitxers d'una carpeta (LIST, a l'estil Unix)."""
+        self.voidcmd("TYPE A")
+        buf = io.BytesIO()
+        self._llegeix_dades("LIST " + cami, buf.write)
+        noms = []
+        for linia in buf.getvalue().decode("utf-8", "replace").splitlines():
+            parts = linia.split(None, 8)
+            if len(parts) == 9 and not linia.startswith("d"):
+                noms.append(parts[8])
+        return noms
+
+    def baixa(self, cami, escriu, bloc=65536):
+        """RETR sense el tancament net de TLS que fa ftplib: la impressora
+        no el contesta i ftplib s'hi queda encallat o peta."""
+        self.voidcmd("TYPE I")
+        return self._llegeix_dades("RETR " + cami, escriu, bloc)
 
 
 def candidats(subtask_name, gcode_file):
@@ -115,22 +132,50 @@ def candidats(subtask_name, gcode_file):
     return unics
 
 
-def baixa_3mf(ip, codi, camins, port=990, timeout=30):
-    """Torna (camí, bytes) del primer que existeixi, o (None, None)."""
+def _net(t):
+    return re.sub(r"[^a-z0-9]", "", (t or "").lower())
+
+
+def baixa_3mf(ip, codi, camins, port=990, timeout=30, nom_feina=None):
+    """Torna (camí, bytes, vistos): el primer 3MF que existeixi. Si cap dels
+    camins previstos hi és, el busca per nom a les carpetes on la impressora
+    sol desar-los. «vistos» són els 3MF que ha trobat, per si no n'hi ha cap
+    que lligui."""
     ftp = FTPSImplicit(context=_context_tls(), timeout=timeout)
     ftp.connect(ip, port)
     try:
         ftp.login("bblp", codi)
         ftp.prot_p()
-        for cami in camins:
+
+        def prova(cami):
             buf = io.BytesIO()
             try:
                 ftp.baixa(cami, buf.write)
             except ftplib.error_perm:
+                return None
+            return buf.getvalue() or None
+
+        for cami in camins:
+            dades = prova(cami)
+            if dades:
+                return cami, dades, []
+        vistos, objectiu = [], _net(nom_feina)
+        for carpeta in ("/cache", "/", "/sdcard", "/model", "/data/Metadata"):
+            try:
+                noms = ftp.llista(carpeta)
+            except (ftplib.Error, OSError):
                 continue
-            if buf.tell():
-                return cami, buf.getvalue()
-        return None, None
+            for nom in noms:
+                if not nom.lower().endswith(".3mf"):
+                    continue
+                vistos.append(carpeta.rstrip("/") + "/" + nom)
+                arrel = _net(re.sub(r"(\.gcode)?\.3mf$", "", nom, flags=re.I))
+                if objectiu and arrel and (arrel.startswith(objectiu) or objectiu.startswith(arrel)):
+                    cami = carpeta.rstrip("/") + "/" + nom
+                    dades = prova(cami)
+                    if dades:
+                        return cami, dades, vistos
+        return None, None, vistos
     finally:
         try:
             ftp.quit()
@@ -286,6 +331,8 @@ class Impressora(threading.Thread):
         self.darrer_missatge = 0.0
         self.actiu = False
         self.feina = feina_desada or {}
+        if self.feina.get("error"):
+            self.feina["error"] = None      # després de reiniciar, ho torna a provar
         self._mapping = None
         self._mapping_t = 0.0
         self._baixant = False
@@ -403,7 +450,8 @@ class Impressora(threading.Thread):
             if self._atura.is_set() or self.feina.get("clau") != clau:
                 return
             try:
-                cami, dades = baixa_3mf(self.cfg["ip"], self.cfg["codi"], camins, port=self.port_ftp)
+                cami, dades, vistos = baixa_3mf(self.cfg["ip"], self.cfg["codi"], camins, port=self.port_ftp,
+                                                nom_feina=self.feina.get("subtask"))
                 if dades:
                     filaments = llegeix_slice_info(dades, placa_de(self.feina.get("gcode")))
                     with self.lock:
@@ -418,7 +466,8 @@ class Impressora(threading.Thread):
                     self.registre("%s: la peça fa %.1f g (%s)" % (nom, total, cami.split("/")[-1]))
                     self.quan_canvia(self)
                     return
-                darrer_error = "no he trobat el fitxer de la peça a la impressora"
+                darrer_error = "no he trobat el fitxer de la peça a la impressora" + (
+                    " (hi ha: %s)" % ", ".join(v.split("/")[-1] for v in vistos[:5]) if vistos else " (no hi ha cap 3MF)")
             except (OSError, ftplib.Error, zipfile.BadZipFile, KeyError, ET.ParseError, EOFError) as e:
                 darrer_error = "no he pogut llegir el fitxer de la peça: %s" % e
             self._atura.wait(10)

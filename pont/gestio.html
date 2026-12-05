@@ -52,7 +52,8 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:34px 0 10px}
 .r .g{margin-left:auto;font-weight:600;white-space:nowrap}
 .r .g small{color:var(--ink-soft);font-weight:400}
 .r2{flex-wrap:wrap}
-.r2 select{flex:1 1 150px;min-width:0;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:6px 8px;font-size:13.5px}
+.r2 .bob{flex:1 1 150px;min-width:0}
+.r2 .bob.buida{color:var(--ink-soft)}
 .r2 .det{flex-basis:100%;padding-left:97px;font-size:12px;color:var(--ink-soft);line-height:1.4}
 .r2 .det b{color:var(--blue);font-weight:600}
 .r2 .det .ko{color:var(--alert)}
@@ -112,7 +113,6 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
     <label>Número de sèrie<input id="i-serial" placeholder="01P00A000000000" autocapitalize="characters" required></label>
     <label>Codi d'accés<input id="i-codi" placeholder="8 caràcters" autocomplete="off"></label>
   </div>
-  <p class="ajuda">Les impressores de la xarxa surten soles a sobre: prem «Afegeix-la» i només caldrà el codi d'accés, que és a la pantalla de la impressora, a la configuració de la xarxa (WLAN o «LAN only»). Si el router li canvia la IP, el pont la segueix.</p>
   <div class="accions">
     <button class="btn primary" type="submit" id="i-desa">Afegeix-la</button>
     <button class="btn" type="button" id="i-cancel" hidden>Cancel·la</button>
@@ -191,11 +191,9 @@ function pinta(){
   if(env.ok===false && env.error) h.push('<span class="err" style="margin:0">'+esc(env.error)+'</span>');
   $("estatg").innerHTML=h.join("");
 
-  var box=$("impressores"), ae=document.activeElement;
-  var triant = ocupat || (ae && ae.tagName==="SELECT" && box.contains(ae));
-  if(triant){ /* no li tregui el desplegable de sota els dits */ }
-  else if(!E.impressores.length){
-    box.innerHTML='<div class="buit">Encara no hi ha cap impressora. Afegeix-la a sota amb la IP, el número de sèrie i el codi d\'accés.</div>';
+  var box=$("impressores");
+  if(!E.impressores.length){
+    box.innerHTML='<div class="buit">Encara no n\'hi ha cap.</div>';
   } else {
     box.innerHTML=E.impressores.map(function(p){
       var e=ESTATS[p.estat]||[p.estat||"sense dades",""], viu=(p.estat==="running"||p.estat==="pause");
@@ -226,15 +224,6 @@ function pinta(){
       return s;
     }).join("");
   }
-  if(!triant) Array.prototype.forEach.call(box.querySelectorAll("select[data-r]"),function(sel){
-    sel.onchange=function(){
-      ocupat=true; sel.disabled=true;
-      api("/api/carrega",{serial:sel.dataset.imp, ranura:sel.dataset.r, bobina:sel.value})
-        .then(function(){ toast(sel.value?"Desat a l'inventari":"Ranura buida"); })
-        .catch(function(e){ toast("No s'ha desat: "+((e&&e.error)||"error")); })
-        .then(function(){ ocupat=false; sel.disabled=false; sel.blur(); carrega(); });
-    };
-  });
   Array.prototype.forEach.call(box.querySelectorAll("[data-ed]"),function(b){ b.onclick=function(){ edita(b.dataset.ed); }; });
   Array.prototype.forEach.call(box.querySelectorAll("[data-rc]"),function(b){ b.onclick=function(){
     api("/api/impressora/reconnecta",{serial:b.dataset.rc}).then(function(){ toast("Hi torno a connectar"); carrega(); });
@@ -256,8 +245,8 @@ function pinta(){
     netejaForm(); $("i-nom").value=v.nom; $("i-ip").value=v.ip; $("i-serial").value=v.serial;
     $("i-codi").focus(); toast("Escriu-hi el codi d'accés de la pantalla de la impressora");
   }; });
-  $("a-ara").textContent = E.apps_script ? "Ara: "+E.apps_script : "Encara no hi ha cap adreça: sense això, el pont no pot escriure a l'inventari.";
-  $("p-ara").textContent = E.amb_contrasenya ? "Ara la web demana contrasenya." : "Ara la web no demana contrasenya: qualsevol de la xarxa de casa la pot obrir.";
+  $("a-ara").textContent = E.apps_script ? "Ara: "+E.apps_script : "Encara no hi ha cap adreça.";
+  $("p-ara").textContent = E.amb_contrasenya ? "Ara la web demana contrasenya." : "Ara la web no demana contrasenya.";
   $("p-surt").hidden = !E.amb_contrasenya;
 
   var reg=$("reg"), alDia=reg.scrollTop<10;
@@ -268,16 +257,7 @@ function pinta(){
   if(alDia) reg.scrollTop=0;
 }
 
-/* les bobines de l'inventari, ranura per ranura, amb el que diu l'AMS i el que porta gastat */
-function opcions(bob, sel){
-  var ll=bob.slice().sort(function(a,b){ return String(a.material).localeCompare(String(b.material)) || String(a.nom).localeCompare(String(b.nom),"ca"); });
-  var hi=!sel || ll.some(function(b){ return b.uid===sel; });
-  return '<option value="">— buida —</option>'+(hi?'':'<option value="'+esc(sel)+'" selected>una bobina que ja no és a l\'inventari</option>')+
-    ll.map(function(b){
-      return '<option value="'+esc(b.uid)+'"'+(b.uid===sel?' selected':'')+'>'+
-        esc(b.nom+' · '+b.material+(b.marca?' · '+b.marca:'')+(b.restant!=null?' ('+g(b.restant)+')':''))+'</option>';
-    }).join("");
-}
+/* el que hi ha a cada ranura, el que diu l'AMS i el que porta gastat */
 function ranures(p, f, pesos, ks){
   var inv=E.inventari_bobines, bob=(inv&&inv.bobines)||[], carr=((inv&&inv.carregades)||{})[p.id]||{};
   var perUid={}; bob.forEach(function(b){ perUid[b.uid]=b; });
@@ -288,8 +268,8 @@ function ranures(p, f, pesos, ks){
   var tot=ks.reduce(function(a,k){ return a+pesos[k]; },0);
   var h='<div class="ranures"><div class="sub">'+
     (ks.length ? (f.viva?'La peça':'La darrera peça')+' fa '+esc(g(tot))+(f.fitxer?' ('+esc(f.fitxer.split("/").pop())+')':'')+'. ' : '')+
-    'Bobines de l\'inventari a cada ranura:</div>';
-  if(!inv) h+='<p class="ajuda">Encara no tinc la llista de bobines. Arriba de l\'inventari a través de l\'Apps Script: posa\'n l\'adreça a sota.</p>';
+    '<a href="'+esc(E.inventari)+'#impressores" target="_blank" rel="noopener">Canvia les bobines a l\'inventari</a></div>';
+  if(!inv) h+='<p class="ajuda">Encara no tinc la llista de bobines.</p>';
   ll.forEach(function(k){
     var t=ams[k], uid=carr[k]||"", b=perUid[uid];
     var porta=(f && f.viva && pesos[k]) ? pesos[k]*p.progres/100 : null;
@@ -304,12 +284,12 @@ function ranures(p, f, pesos, ks){
     if(porta!=null && !uid) det.push('<span class="ko">imprimeix d\'aquí i no hi ha cap bobina triada</span>');
     h+='<div class="r r2"><span class="n">'+esc(nomRanura(k))+'</span>'+
       '<span class="sw" title="color que diu l\'AMS" style="background:'+(t&&t.color?'#'+esc(t.color):'transparent')+'"></span>'+
-      '<select data-imp="'+esc(p.id)+'" data-r="'+esc(k)+'" aria-label="Bobina a '+esc(nomRanura(k))+'"'+(inv?'':' disabled')+'>'+opcions(bob,uid)+'</select>'+
+      (b ? '<span class="bob">'+esc(b.nom+' · '+b.material+(b.marca?' · '+b.marca:''))+'</span>'
+         : '<span class="bob buida">'+(uid?'una bobina que ja no és a l\'inventari':'buida')+'</span>')+
       (det.length?'<div class="det">'+det.join(" · ")+'</div>':'')+'</div>';
   });
   return h+'</div>';
 }
-var ocupat=false;
 
 function edita(serial){
   var c=(E.configurades||[]).filter(function(x){ return x.serial===serial; })[0];
