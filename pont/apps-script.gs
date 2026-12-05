@@ -96,7 +96,10 @@ function aplica(dades, cos, carregades, ara) {
   if (!Array.isArray(dades.consums)) dades.consums = [];
   /* on és la web de gestió del pont, perquè l'inventari hi pugui enllaçar */
   if (cos && cos.pont && cos.pont.web) {
-    dades.pont = { web: String(cos.pont.web), versio: String(cos.pont.versio || ''), vist: araTxt };
+    dades.pont = { web: String(cos.pont.web), versio: String(cos.pont.versio || ''), vist: araTxt,
+      arrencat: cos.pont.arrencat ? String(cos.pont.arrencat) : null,
+      reinici_t: num(cos.pont.reinici_t) || null,
+      reinici_error: num(cos.pont.reinici_error) || null };
   }
 
   (cos && Array.isArray(cos.impressores) ? cos.impressores : []).forEach(function (p) {
@@ -227,6 +230,8 @@ function resumInventari(inv) {
       };
     }),
     carregades: carr,
+    /* el que l'inventari demana al pont (per ara, reiniciar-se) */
+    ordre: (inv.settings && inv.settings.pont && typeof inv.settings.pont === 'object') ? inv.settings.pont : null,
     actualitzat: inv.updatedAt || null
   };
 }

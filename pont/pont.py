@@ -34,9 +34,10 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from bambu import Impressora  # noqa: E402
 
-VERSIO = "1.4"
+VERSIO = "1.5"
 # segons mínims entre dos enviaments mentre imprimeix (la peça avança a poc a poc)
 INTERVAL_MIN = float(os.environ.get("ZP_INTERVAL", "20"))
+INTERVAL_INVENTARI = 120     # cada quan miro l'inventari (bobines i ordres)
 INVENTARI = "https://roninsilent.github.io/zenkai3dstudio/inventari.html"
 
 
@@ -231,6 +232,8 @@ class Pont:
         self.enviat = {}          # id -> {"t", "estat", "progres", "pesos"}
         self.envia = {"ok": None, "error": None, "intent": None, "ok_t": None}
         self.arrencat = time.time()
+        self.batec = time.time()
+        self._forca_envia = False
         self._feines_t = 0
         self.descobridor = Descobridor(registre)
         self.descobridor.start()
@@ -238,6 +241,17 @@ class Pont:
         for cfg in config.d["impressores"]:
             self._engega(cfg, feines.get(cfg["serial"]))
         threading.Thread(target=self._bucle_enviament, daemon=True).start()
+        threading.Thread(target=self._vigila, daemon=True).start()
+
+    def _vigila(self):
+        """Si el bucle que parla amb l'inventari es queda encallat, plego: el
+        Docker (o el servei) em torna a engegar net."""
+        while True:
+            time.sleep(60)
+            if time.time() - self.batec > 600:
+                self.registre("Fa deu minuts que no avanço: em reinicio", "error")
+                time.sleep(1)
+                os._exit(4)
 
     # ---------- impressores ----------
     def _engega(self, cfg, feina=None):
@@ -315,6 +329,7 @@ class Pont:
             self.desperta.wait(5)
             self.desperta.clear()
             ara = time.time()
+            self.batec = ara
             self._desa_feines(ara)
             self._segueix_ips()
             if espera_error and ara < espera_error:
@@ -322,14 +337,16 @@ class Pont:
             url = self.config.d.get("apps_script")
             if not url:
                 continue
-            if self.vol_inventari or ara - self.inventari_t > 300:
+            if self.vol_inventari or ara - self.inventari_t > INTERVAL_INVENTARI:
                 self.vol_inventari = False
                 ok, error, _ = self._crida(url, {"accio": "inventari"})
                 if not ok:
-                    self.inventari_t = ara - 240   # ho torno a provar d'aquí a un minut
+                    self.inventari_t = ara - INTERVAL_INVENTARI + 60   # ho torno a provar d'aquí a un minut
             snaps = [imp.per_inventari() for imp in list(self.impressores.values())]
             pendents = [s for s in snaps if self._cal_enviar(s, ara)]
-            if not pendents:
+            if self._forca_envia:
+                self._forca_envia, pendents = False, snaps
+            elif not pendents:
                 continue
             ok, error = self._envia(url, pendents)
             if ok:
@@ -371,10 +388,44 @@ class Pont:
         ok, error, _ = self._crida(url, {
             "impressores": impressores, "enviat": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "font": "zenkai-pont " + VERSIO,
-            "pont": {"web": "http://%s:%d" % (ip_local(), self.port_web), "versio": VERSIO}})
+            "pont": {"web": "http://%s:%d" % (ip_local(), self.port_web), "versio": VERSIO,
+                     "arrencat": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.arrencat)),
+                     "reinici_t": self.config.d.get("reinici_t"),
+                     "reinici_error": self.config.d.get("reinici_error")}})
         return ok, error
 
+    def _mira_ordres(self, ordre):
+        """L'inventari em pot demanar que em reiniciï. La contrasenya hi arriba
+        resumida (SHA-256); la primera que arriba és la que queda com a bona."""
+        r = ordre.get("reinici") if isinstance(ordre, dict) else None
+        if not isinstance(r, dict):
+            return
+        try:
+            t = float(r.get("t") or 0)
+        except (TypeError, ValueError):
+            return
+        h = str(r.get("h") or "").lower()
+        d = self.config.d
+        if t <= float(d.get("reinici_t") or 0) or not re.fullmatch(r"[0-9a-f]{64}", h):
+            return
+        d["reinici_t"] = t
+        bona = d.get("reinici_hash") or ""
+        if bona and not hmac.compare_digest(bona, h):
+            d["reinici_error"] = t
+            self.config.desa()
+            self.registre("M'han demanat que em reiniciï des de l'inventari, però la contrasenya no és bona", "error")
+            self._forca_envia = True
+            self.desperta.set()
+            return
+        if not bona:
+            d["reinici_hash"] = h
+        d.pop("reinici_error", None)
+        self.config.desa()
+        self.registre("Em reinicio: m'ho han demanat des de l'inventari")
+        threading.Timer(2.0, lambda: os._exit(3)).start()
+
     def _desa_inventari(self, inv):
+        self._mira_ordres(inv.get("ordre"))
         self.inventari, self.inventari_t = inv, time.time()
         try:
             tmp = self.cami_inventari + ".tmp"
@@ -455,6 +506,7 @@ class Pont:
                               "codi": "••••" + x["codi"][-2:] if x.get("codi") else ""}
                              for x in d["impressores"]],
             "amb_contrasenya": bool(d.get("contrasenya")),
+            "reinici_amb_contrasenya": bool(d.get("reinici_hash")),
             "trobades": sorted([v for v in self.descobridor.llista()
                                 if v["serial"] not in {x["serial"] for x in d["impressores"]}],
                                key=lambda v: v["nom"]),
@@ -575,6 +627,11 @@ def fabrica(pont):
                 if ruta == "/api/envia-ara":
                     ok, error = pont.envia_ara()
                     return self._json(200 if ok else 502, {"ok": ok, "error": error})
+                if ruta == "/api/reinici/oblida":
+                    config.d.pop("reinici_hash", None)
+                    config.desa()
+                    pont.registre("Contrasenya de reinici oblidada: la pròxima que arribi de l'inventari serà la bona")
+                    return self._json(200, {"ok": True})
                 if ruta == "/api/contrasenya":
                     nova = str(dades.get("nova") or "")
                     config.d["contrasenya"] = hash_contrasenya(nova) if nova else ""

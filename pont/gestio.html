@@ -134,6 +134,8 @@ input{background:var(--surface);border:1px solid var(--line-strong);border-radiu
   <label>Contrasenya nova<input type="password" id="p-nova" autocomplete="new-password" placeholder="buida per treure-la"></label>
   <p class="ajuda" id="p-ara"></p>
   <div class="accions"><button class="btn" type="submit">Desa la contrasenya</button><button class="btn" type="button" id="p-surt" hidden>Tanca la sessió</button></div>
+  <p class="ajuda" id="r-ara" style="margin-top:12px"></p>
+  <div class="accions"><button class="btn" type="button" id="r-oblida" hidden>Oblida la contrasenya de reinici</button></div>
 </form>
 
 <h2>Registre</h2>
@@ -248,6 +250,9 @@ function pinta(){
   $("a-ara").textContent = E.apps_script ? "Ara: "+E.apps_script : "Encara no hi ha cap adreça.";
   $("p-ara").textContent = E.amb_contrasenya ? "Ara la web demana contrasenya." : "Ara la web no demana contrasenya.";
   $("p-surt").hidden = !E.amb_contrasenya;
+  $("r-ara").textContent = E.reinici_amb_contrasenya ? "El botó de reinici de l'inventari ja té contrasenya."
+    : "El botó de reinici de l'inventari encara no té contrasenya: la primera que s'hi escrigui serà la bona.";
+  $("r-oblida").hidden = !E.reinici_amb_contrasenya;
 
   var reg=$("reg"), alDia=reg.scrollTop<10;
   reg.innerHTML=(E.registre||[]).map(function(l){
@@ -305,6 +310,10 @@ function netejaForm(){
   $("t-form").textContent="Afegeix una impressora"; $("i-desa").textContent="Afegeix-la"; $("i-cancel").hidden=true;
 }
 $("i-cancel").onclick=netejaForm;
+$("r-oblida").onclick=function(){
+  if(!confirm("La pròxima contrasenya que s'escrigui al botó de reinici de l'inventari quedarà com a bona. D'acord?")) return;
+  api("/api/reinici/oblida",{}).then(function(){ toast("Oblidada"); carrega(); });
+};
 $("f-imp").onsubmit=function(ev){
   ev.preventDefault();
   api("/api/impressora",{antic:$("i-antic").value, nom:$("i-nom").value, ip:$("i-ip").value, serial:$("i-serial").value, codi:$("i-codi").value})
