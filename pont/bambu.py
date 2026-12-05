@@ -444,6 +444,14 @@ class Impressora(threading.Thread):
 
     def _baixa_feina_ara(self, clau):
         nom = self.cfg.get("nom")
+        if (self.estat.get("print") or {}).get("sdcard") is False:
+            # sense targeta, la peça és a la memòria interna i per FTP no s'hi arriba
+            with self.lock:
+                if self.feina.get("clau") == clau:
+                    self.feina["error"] = "no té targeta de memòria i sense targeta no puc llegir el fitxer de la peça"
+            self.registre("%s: no té targeta de memòria i sense targeta no puc llegir el fitxer de la peça" % nom, "error")
+            self.quan_canvia(self)
+            return
         camins = candidats(self.feina.get("subtask"), self.feina.get("gcode"))
         darrer_error = None
         for intent in range(12):
