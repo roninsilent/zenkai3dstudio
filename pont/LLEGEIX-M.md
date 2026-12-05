@@ -19,7 +19,7 @@ impressora ──MQTT i FTPS (xarxa local)──▶ pont ──POST──▶ App
 3. **El Docker.** A la màquina on tinguis Docker (a Portainer: Stacks › Add stack), desplega [`docker-compose.yml`](docker-compose.yml). Es construeix sol des d'aquest repositori, va amb la xarxa de la màquina (perquè les impressores s'anuncien amb difusió UDP) i guarda la configuració en un volum. Des de la consola: `docker compose -f docker-compose.yml up -d --build`.
 
    Si no tens Docker, també hi ha un contenidor LXC sense Docker: a la consola del Proxmox, `bash -c "$(wget -qO- https://raw.githubusercontent.com/roninsilent/zenkai3dstudio/main/pont/crea-lxc.sh)"` (allà la web va al port 8080).
-4. **La web de gestió**, a `http://IP-DE-LA-MÀQUINA:8090`:
+4. **La web de gestió**, a `http://IP-DE-LA-MÀQUINA:8070`:
    - Enganxa-hi l'adreça de l'Apps Script.
    - Les impressores de la xarxa surten soles (el pont escolta els seus anuncis): prem «Afegeix-la» i escriu-hi el codi d'accés de la pantalla. Si el router els canvia la IP, el pont la segueix.
    - Prem «Envia l'estat ara»: a l'inventari, a la pestanya Impressores, hi han d'aparèixer.

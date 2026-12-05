@@ -5,7 +5,7 @@
 # A Portainer: Stacks › Add stack › enganxa aquest fitxer › Deploy.
 # Per actualitzar-la: torna-la a desplegar amb «re-pull/rebuild».
 #
-# La web de gestió queda a http://IP-DE-LA-MÀQUINA-DOCKER:8090
+# La web de gestió queda a http://IP-DE-LA-MÀQUINA-DOCKER:8070
 services:
   zenkai-pont:
     build: https://github.com/roninsilent/zenkai3dstudio.git#main:pont
@@ -16,7 +16,7 @@ services:
     network_mode: host
     restart: unless-stopped
     environment:
-      ZP_PORT: "8090"
+      ZP_PORT: "8070"
       TZ: Europe/Madrid
     volumes:
       - dades:/dades
