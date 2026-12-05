@@ -6,7 +6,7 @@ LABEL org.opencontainers.image.description="Passarel·la entre les impressores B
 
 RUN apk add --no-cache tzdata
 WORKDIR /app
-COPY pont.py bambu.py mqtt_mini.py gestio.html ./
+COPY pont.py bambu.py mqtt_mini.py diagnosi.py gestio.html ./
 
 ENV ZP_DADES=/dades \
     ZP_PORT=8070 \
