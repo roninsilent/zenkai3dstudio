@@ -29,6 +29,11 @@ var COMENCANT = ['prepare', 'slicing', 'init'];    /* encara no, però és una i
 var DIES_HISTORIAL = 120;
 
 function doPost(e) {
+  /* les eines de GitHub demanen un testimoni de Google nou (zenkai-sessio.js) */
+  var previ = null;
+  try { previ = JSON.parse(e.postData.contents); } catch (err) {}
+  if (previ && previ.accio === 'testimoni') return testimoni(previ);
+
   if (!clauBona(e)) return resposta({ ok: false, error: 'clau' });
   var cos;
   try { cos = JSON.parse(e.postData.contents); }
@@ -319,6 +324,57 @@ function llegeixElMesNou(fitxers) {
   })[0];
   try { return JSON.parse(f.getBlob().getDataAsString('UTF-8') || '{}'); }
   catch (err) { return {}; }
+}
+
+/* ---------------- la sessió llarga de les eines ----------------
+   Cada aparell que ha entrat un cop amb Google té una clau i n'ha apuntat el
+   resum (SHA-256) a zenkai3d-dispositius.json. Amb la clau, li dono un
+   testimoni de Google nou sense que hagi de tornar a passar per la finestra
+   de Google. Per treure un aparell, n'hi ha prou d'esborrar-ne la línia. */
+var NOM_DISPOSITIUS = 'zenkai3d-dispositius.json';
+
+function testimoni(cos) {
+  if (!dispositiuBo(String(cos.dispositiu || ''))) return resposta({ ok: false, error: 'dispositiu' });
+  return resposta({
+    ok: true,
+    t: ScriptApp.getOAuthToken(),
+    email: Session.getEffectiveUser().getEmail(),
+    scope: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email'
+  });
+}
+
+function resumHex(text) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function resumsDispositius(fresc) {
+  var cache = CacheService.getScriptCache();
+  var c = fresc ? null : cache.get('dispositius');
+  if (c !== null) return c ? c.split(',') : [];
+  var hs = [];
+  totsElsFitxers(NOM_DISPOSITIUS).forEach(function (f) {
+    try {
+      var d = JSON.parse(f.getBlob().getDataAsString() || '{}');
+      (Array.isArray(d.dispositius) ? d.dispositius : []).forEach(function (x) {
+        if (x && /^[0-9a-f]{64}$/.test(String(x.h))) hs.push(String(x.h));
+      });
+    } catch (err) {}
+  });
+  cache.put('dispositius', hs.join(','), 300);
+  return hs;
+}
+
+function dispositiuBo(clau) {
+  if (!/^[0-9a-f]{64}$/.test(clau)) return false;
+  var h = resumHex('zenkai-dispositiu|' + clau);
+  /* un aparell acabat d'apuntar encara no és a la memòria cau */
+  return resumsDispositius(false).indexOf(h) >= 0 || resumsDispositius(true).indexOf(h) >= 0;
+}
+
+/* Per autoritzar els permisos nous: escull-la a dalt i prem «Executar». */
+function autoritza() {
+  Logger.log(Session.getEffectiveUser().getEmail() + ' · ' + (ScriptApp.getOAuthToken() ? 'testimoni a punt' : 'sense testimoni'));
 }
 
 function resposta(obj) {

@@ -1641,12 +1641,16 @@ var GSCOPE = "https://www.googleapis.com/auth/drive.file https://www.googleapis.
    altres amb el de casa. Si en compartissin una de sola, cada app rebutjaria
    el testimoni de l'altra i, pitjor, l'hi esborraria. */
 var TOK_KEY = "g_token_" + ALLOWED_EMAIL;
-function tokDesa(resp, u) {
+var GBASE = "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email";
+var gFont = "gis";
+function tokDesa(resp, u, font) {
+  gFont = font || "gis";
   try {
     localStorage.setItem(TOK_KEY, JSON.stringify({
       t: resp.access_token,
-      fins: Date.now() + (Math.max(60, (+resp.expires_in || 3600)) - 120) * 1000,
+      fins: resp.fins || (Date.now() + (Math.max(60, (+resp.expires_in || 3600)) - 120) * 1000),
       scope: resp.scope || GSCOPE,
+      font: gFont,
       email: (u && u.email) || "",
       foto: (u && u.picture) || ""
     }));
@@ -1657,15 +1661,35 @@ function tokDesat(calen) {
     var d = JSON.parse(localStorage.getItem(TOK_KEY) || "null");
     if (!d || !d.t || !(d.fins > Date.now())) return null;
     if ((d.email || "").trim().toLowerCase() !== ALLOWED_EMAIL) return null;
-    var te = String(d.scope || "").split(/\s+/);
-    var falta = String(calen || "").split(/\s+/).filter(Boolean).filter(function (s) {
-      return te.indexOf(s) < 0;
-    });
+    if (d.font === "script") calen = GBASE;
+    var falta = window.ZSESSIO ? ZSESSIO.falten(d.scope, calen)
+      : String(calen || "").split(/\s+/).filter(Boolean).filter(function (s) {
+          return String(d.scope || "").split(/\s+/).indexOf(s) < 0;
+        });
     if (falta.length) return null;
     return d;
   } catch (e) { return null; }
 }
 function tokOblida() { try { localStorage.removeItem(TOK_KEY); } catch (e) {} }
+
+/* la sessió llarga: vegeu zenkai-sessio.js */
+function zLlarga() { return !!(window.ZSESSIO && ZSESSIO.actiu(ALLOWED_EMAIL) && ZSESSIO.teClau()); }
+var gRenovant = null;
+function zRenova() {
+  if (!zLlarga()) return Promise.reject(new Error("sense sessió llarga"));
+  if (gRenovant) return gRenovant;
+  gRenovant = ZSESSIO.renova().then(function (tok) {
+    gToken = tok.t;
+    tokDesa({ access_token: tok.t, scope: tok.scope, fins: tok.fins }, { email: tok.email, picture: ZSESSIO.perfil().foto }, "script");
+    gRenovant = null;
+    return tok;
+  }, function (e) { gRenovant = null; throw e; });
+  return gRenovant;
+}
+setInterval(function () {
+  if (!gToken || !zLlarga() || document.visibilityState !== "visible") return;
+  if (!tokDesat(GBASE)) zRenova().catch(function () {});
+}, 60000);
 
 var gEmail = null;
 function authOk(email, foto) {
@@ -1681,7 +1705,12 @@ function gateInit() {
   var cid = lsGet(CID_KEY);
   if (!cid) { showSetup(); return; }
   var desat = tokDesat(GSCOPE);
-  if (desat) { gToken = desat.t; hideGate(); authOk(desat.email, desat.foto); }
+  if (desat) { gToken = desat.t; gFont = desat.font || "gis"; hideGate(); authOk(desat.email, desat.foto); }
+  else if (zLlarga()) {
+    showLogin("");
+    entraBloqueja();
+    zRenova().then(function (tok) { authOk(tok.email, ZSESSIO.perfil().foto); }, function () { showLogin(""); });
+  }
   else showLogin("");
   waitForGis(function () {
     try {
@@ -1711,11 +1740,14 @@ $("gate-signin").onclick = function () {
   if (gEntrant) return;
   if (!gTokenClient) { showLogin("Encara carregant… torna a tocar en un moment."); return; }
   entraBloqueja();
-  gTokenClient.requestAccessToken({ prompt: "" });
+  gTokenClient.requestAccessToken({ prompt: "", hint: ALLOWED_EMAIL });
 };
 $("acct-signout").onclick = function () {
+  var t = gToken, font = gFont;
   tokOblida();
-  if (gToken && typeof google !== "undefined" && google.accounts && google.accounts.oauth2.revoke) google.accounts.oauth2.revoke(gToken, function () {});
+  if (window.ZSESSIO) ZSESSIO.oblida(t);
+  /* el testimoni de l'Apps Script no es revoca: s'enduria el permís de l'script */
+  if (t && font !== "script" && typeof google !== "undefined" && google.accounts && google.accounts.oauth2.revoke) google.accounts.oauth2.revoke(t, function () {});
   gToken = null;
   $("acctbar").hidden = true;
   showLogin("");
@@ -1735,24 +1767,34 @@ function onGToken(resp) {
         showLogin("Aquest compte (" + (u.email || "") + ") no hi té accés. Entra-hi amb " + ALLOWED_EMAIL + ".");
         return;
       }
-      tokDesa(resp, u);
+      tokDesa(resp, u, "gis");
+      if (window.ZSESSIO && ZSESSIO.actiu(email)) {
+        ZSESSIO.desaPerfil(u.email, u.picture);
+        ZSESSIO.registra(gToken).catch(function () {});
+      }
       authOk(u.email, u.picture);
     })
     .catch(function () { gToken = null; showLogin("No he pogut confirmar el compte. Torna-ho a provar."); });
 }
-function driveFetch(url, opts) {
+function driveFetch(url, opts, reintent) {
   opts = opts || {};
-  opts.headers = Object.assign({}, opts.headers, { Authorization: "Bearer " + gToken });
-  return fetch(url, opts).then(function (r) {
+  var o = Object.assign({}, opts, { headers: Object.assign({}, opts.headers, { Authorization: "Bearer " + gToken }) });
+  return fetch(url, o).then(function (r) {
     if (r.ok) return r;
-    /* el número d'error sol no dir res; el missatge de Google, sí */
-    return r.text().then(function (t) {
-      var detall = "";
-      try { var j = JSON.parse(t); detall = (j.error && (j.error.message || j.error.status)) || ""; }
-      catch (e) { detall = (t || "").slice(0, 200); }
-      if (r.status === 401) tokOblida();
-      throw { code: (r.status === 401 ? "g_401" : "g_http_" + r.status), status: r.status, detail: detall };
-    });
+    if (r.status === 401 && !reintent && zLlarga()) {
+      return zRenova().then(function () { return driveFetch(url, opts, true); }, function () { return llencaError(r); });
+    }
+    return llencaError(r);
+  });
+}
+function llencaError(r) {
+  /* el número d'error sol no dir res; el missatge de Google, sí */
+  return r.text().then(function (t) {
+    var detall = "";
+    try { var j = JSON.parse(t); detall = (j.error && (j.error.message || j.error.status)) || ""; }
+    catch (e) { detall = (t || "").slice(0, 200); }
+    if (r.status === 401) tokOblida();
+    throw { code: (r.status === 401 ? "g_401" : "g_http_" + r.status), status: r.status, detail: detall };
   });
 }
 /* L'app crea el fitxer si no el troba; la tasca diària d'actualització n'escriu el contingut.
