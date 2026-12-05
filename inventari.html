@@ -505,22 +505,17 @@ details.ajuda summary{cursor:pointer;font-weight:600;padding:4px 0}
 <section id="view-impressores" hidden>
   <h2>Què hi ha a cada impressora</h2>
   <p class="note" id="imp-pont" hidden></p>
-  <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, el pont de casa avisa cada vegada que la peça avança i aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
+  <p class="hint">Digue'm quina bobina hi ha a cada ranura de l'AMS i a l'extern. Mentre imprimeix, aquí es va restant el que porta gastat. Quan acaba, els grams surten de la bobina de debò; si s'atura a mitges, només el que s'ha arribat a imprimir.</p>
   <div id="imp-llista"></div>
   <h2 id="imp-hist-t" hidden>Últimes impressions</h2>
   <div id="imp-hist"></div>
   <details class="ajuda" id="imp-ajuda">
-    <summary>Com es connecta amb les impressores</summary>
+    <summary>Com s'hi afegeixen les impressores</summary>
     <ol class="passos">
-      <li>Obre aquesta pàgina amb la sessió de Google: crea al Drive el fitxer <code>zenkai3d-impressores.json</code>, que és on escriu el pont.</li>
-      <li>A <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, amb zenkai3dstudio@gmail.com, fes un projecte nou i enganxa-hi el codi de <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/apps-script.gs" target="_blank" rel="noopener">apps-script.gs</a>. No cal cap clau: el pont en genera una i l'script es queda la primera que li arriba.</li>
-      <li>Publica'l com a aplicació web: que s'executi com a tu i que hi pugui accedir qualsevol persona. Copia l'adreça que acaba en <code>/exec</code>.</li>
-      <li>A la consola del Proxmox, crea la màquina del pont: <code>bash -c "$(wget -qO- https://raw.githubusercontent.com/roninsilent/zenkai3dstudio/main/pont/crea-lxc.sh)"</code>. En acabar, et diu l'adreça de la web de gestió.</li>
-      <li>A la web de gestió, enganxa-hi l'adreça de l'Apps Script i afegeix-hi les impressores: surten soles, i només cal escriure el codi d'accés de la pantalla de cada una.</li>
-      <li>Prem «Envia l'estat ara» a la web de gestió: les impressores apareixen aquí i ja pots dir quina bobina hi ha a cada ranura.</li>
-      <li>Si a més apuntes les impressions al registre, apaga-hi el descompte automàtic: si no, la mateixa peça sortiria dues vegades de la bobina.</li>
+      <li>Obre <a href="pont">la gestió del pont</a>: les impressores de la xarxa hi surten soles.</li>
+      <li>Prem «Afegeix-la» i escriu-hi el codi d'accés, que és a la pantalla de la impressora, a la configuració de la xarxa.</li>
+      <li>Torna aquí i tria quina bobina hi ha a cada ranura. També ho pots fer des de la gestió del pont.</li>
     </ol>
-    <p class="note">Més detalls a <a href="https://github.com/roninsilent/zenkai3dstudio/blob/main/pont/LLEGEIX-M.md" target="_blank" rel="noopener">pont/LLEGEIX-M.md</a>.</p>
   </details>
 </section>
 
@@ -1772,6 +1767,8 @@ function programaImp(){
   impT = setTimeout(carregaImpressores, enMarxa ? 45000 : 180000);
 }
 function carregaImpressores(){
+  /* les impressores només hi són quan l'inventari el serveix el pont de casa */
+  if(!window.ZLOCAL){ IMP = null; renderImpressores(); return; }
   if(typeof gToken==="undefined" || !gToken || typeof driveFindOrCreate!=="function"){ renderImpressores(); return; }
   if(document.visibilityState==="hidden"){ programaImp(); return; }
   impUlt = Date.now();
@@ -1855,6 +1852,8 @@ function opcionsBobina(sel, buida){
 
 function renderViu(){
   var box = $("viu"); if(!box) return;
+  var bi = document.querySelector('nav button[data-view="impressores"]');
+  if(bi) bi.hidden = !window.ZLOCAL;
   var ps = impLlista().filter(imprimeix);
   if(!ps.length){ box.hidden = true; box.innerHTML = ""; return; }
   box.innerHTML = ps.map(function(p,i){
@@ -1879,8 +1878,7 @@ function renderImpressores(){
   var pont = IMP && IMP.pont, ep = $("imp-pont");
   if(ep){
     ep.hidden = !(pont && pont.web);
-    if(pont && pont.web) ep.innerHTML = 'La web del pont és a <a href="'+esc(pont.web)+'" target="_blank" rel="noopener">'+
-      esc(pont.web.replace(/^https?:\/\//,""))+'</a> (des de la xarxa de casa o amb la VPN).';
+    if(pont && pont.web) ep.innerHTML = 'Les impressores es configuren a <a href="pont">la gestió del pont</a>.';
   }
   var ps = impLlista(), h = "";
   if(!ps.length){

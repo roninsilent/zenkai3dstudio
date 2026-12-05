@@ -31,8 +31,12 @@ PY
 
 id "$USUARI" >/dev/null 2>&1 || useradd --system --home-dir "$DADES" --shell /usr/sbin/nologin "$USUARI"
 install -d -o "$USUARI" -g "$USUARI" -m 700 "$DADES"
-install -d -m 755 "$DESTI"
-install -m 644 "$ORIGEN/pont.py" "$ORIGEN/bambu.py" "$ORIGEN/mqtt_mini.py" "$ORIGEN/gestio.html" "$DESTI/"
+install -d -m 755 "$DESTI" "$DESTI/web"
+install -m 644 "$ORIGEN/pont.py" "$ORIGEN/bambu.py" "$ORIGEN/mqtt_mini.py" "$ORIGEN/magatzem.py" "$ORIGEN/gestio.html" "$DESTI/"
+# l'inventari és la mateixa pàgina de sempre; el pont li dona zenkai-local.js en lloc de zenkai.js
+ARREL="$(dirname "$ORIGEN")"
+install -m 644 "$ORIGEN/web/zenkai-local.js" "$ARREL/inventari.html" "$ARREL/zenkai.css" \
+  "$ARREL/zenkai-nav.js" "$ARREL/icona.png" "$DESTI/web/"
 
 cat > /etc/systemd/system/zenkai-pont.service <<UNIT
 [Unit]
@@ -60,7 +64,9 @@ systemctl restart zenkai-pont
 sleep 2
 if systemctl is-active --quiet zenkai-pont; then
   IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
-  echo "El pont ja corre. Web de gestió: http://${IP:-aquesta-maquina}:$PORT"
+  echo "El pont ja corre."
+  echo "  Inventari: http://${IP:-aquesta-maquina}:$PORT/"
+  echo "  Gestió:    http://${IP:-aquesta-maquina}:$PORT/pont"
 else
   echo "El servei no ha arrencat. Mira-ho amb: journalctl -u zenkai-pont -n 50" >&2
   exit 1
