@@ -1668,9 +1668,14 @@ function nomRanura(k){
 }
 function amsDe(pid){ return (settings.ams && settings.ams[pid]!=null) ? settings.ams[pid] : 1; }
 function ranuresDe(p){
-  var n = amsDe(p.id), out = [], u, t;
-  for(u=1; u<=n; u++) for(t=1; t<=4; t++) out.push("AMS "+u+" Tray "+t);
-  out.push("External Spool");
+  var out = [], n, u, t;
+  if(Array.isArray(p.ranures) && p.ranures.length){
+    out = p.ranures.slice();                 /* les que té de debò, segons la mateixa impressora */
+  } else {
+    n = amsDe(p.id);
+    for(u=1; u<=n; u++) for(t=1; t<=4; t++) out.push("AMS "+u+" Tray "+t);
+    out.push("External Spool");
+  }
   Object.keys(carregades[p.id]||{}).concat(Object.keys(p.pesos||{})).forEach(function(k){
     if(out.indexOf(k)<0) out.push(k);
   });
@@ -1843,13 +1848,15 @@ function carrega(pid, ranura, uid){
 }
 
 function opcionsBobina(sel, buida){
-  var llista = items.filter(function(it){ return qtyOf(it)>0 || it.uid===sel; }).slice().sort(function(a,b){
-    return String(a.material).localeCompare(String(b.material)) || String(nomColor(a)).localeCompare(String(nomColor(b)),"ca");
+  /* totes les bobines de l'inventari; les esgotades, al final */
+  var llista = items.slice().sort(function(a,b){
+    return ((qtyOf(a)>0?0:1)-(qtyOf(b)>0?0:1)) ||
+      String(a.material).localeCompare(String(b.material)) || String(nomColor(a)).localeCompare(String(nomColor(b)),"ca");
   });
   return '<option value="">'+esc(buida)+'</option>'+llista.map(function(it){
-    var g = obertaG(it);
+    var g = obertaG(it), fora = qtyOf(it)<=0;
     return '<option value="'+esc(it.uid)+'"'+(it.uid===sel?' selected':'')+'>'+
-      esc(nomBobina(it)+(g!=null ? " ("+fmtG(g)+")" : ""))+'</option>';
+      esc(nomBobina(it)+(fora ? " (esgotada)" : (g!=null ? " ("+fmtG(g)+")" : "")))+'</option>';
   }).join("");
 }
 
@@ -1911,9 +1918,10 @@ function renderImpressores(){
         '<span class="g">'+(c ? esc(fmtG(c.g)) : '')+'</span></div>';
       if(c && !bobinaDe(c)) h += '<div class="avis">Imprimeix de '+esc(nomRanura(k))+' i no hi ha cap bobina triada: tria-la i els grams hi aniran.</div>';
     });
-    var n = amsDe(p.id);
-    h += '<div class="imp-peu">Unitats AMS <select data-ams aria-label="Unitats AMS">'+[0,1,2,3,4].map(function(i){
-      return '<option'+(i===n?' selected':'')+'>'+i+'</option>'; }).join("")+'</select></div></div>';
+    /* si la impressora encara no ha dit quins AMS té, es pot triar a mà */
+    var n = amsDe(p.id), sap = Array.isArray(p.ranures) && p.ranures.length;
+    h += (sap ? '' : '<div class="imp-peu">Unitats AMS <select data-ams aria-label="Unitats AMS">'+[0,1,2,3,4].map(function(i){
+      return '<option'+(i===n?' selected':'')+'>'+i+'</option>'; }).join("")+'</select></div>')+'</div>';
   });
   box.innerHTML = h;
   Array.prototype.forEach.call(box.querySelectorAll(".imp"), function(el){

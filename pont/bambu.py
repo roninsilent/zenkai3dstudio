@@ -214,6 +214,25 @@ def _safates(print_):
     return out
 
 
+def ranures_reals(print_):
+    """Les ranures que té de debò: les de cada AMS connectat i la bobina
+    externa (totes en tenen; les de dos broquets, dues)."""
+    out = []
+    for u in ((print_.get("ams") or {}).get("ams") or []):
+        for t in u.get("tray") or []:
+            try:
+                k = nom_ranura(_index(u.get("id"), t.get("id")))
+            except (TypeError, ValueError):
+                continue
+            if k and k not in out:
+                out.append(k)
+    vir = print_.get("vir_slot")
+    out.append("External Spool")
+    if isinstance(vir, list) and len(vir) > 1:
+        out.append("External Spool 2")
+    return out
+
+
 def reparteix(filaments, mapping, print_):
     """{ranura: grams de la peça sencera}."""
     pesos = {}
@@ -436,7 +455,8 @@ class Impressora(threading.Thread):
             pesos = dict(self.feina.get("pesos") or {}) if self.feina.get("clau") else {}
             return {"id": self.cfg["serial"], "nom": self.cfg.get("nom") or self.cfg["serial"],
                     "estat": estat, "progres": self.progres(),
-                    "pes": round(sum(pesos.values()), 2), "pesos": pesos}
+                    "pes": round(sum(pesos.values()), 2), "pesos": pesos,
+                    "ranures": ranures_reals(p) if (self.connectada and p) else []}
 
     def per_gestio(self):
         with self.lock:

@@ -112,9 +112,11 @@ function aplica(dades, cos, carregades, ara) {
         if (g > 0) pesos[k] = g;
       });
     }
+    var rr = Array.isArray(p.ranures) ? p.ranures.filter(function (s) { return typeof s === 'string'; }).slice(0, 40) : [];
     var reg = {
       id: id,
       nom: String(p.nom || ant.nom || id),
+      ranures: rr.length ? rr : (ant.ranures || []),
       estat: estat,
       progres: progres,
       pes: num(p.pes),

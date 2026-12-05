@@ -34,7 +34,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from bambu import Impressora  # noqa: E402
 
-VERSIO = "1.2"
+VERSIO = "1.3"
 # segons mínims entre dos enviaments mentre imprimeix (la peça avança a poc a poc)
 INTERVAL_MIN = float(os.environ.get("ZP_INTERVAL", "20"))
 INVENTARI = "https://roninsilent.github.io/zenkai3dstudio/inventari.html"
@@ -153,7 +153,7 @@ def amb_clau(url, clau):
 # ---------------------------------------------------------------- impressores a la xarxa
 
 MODELS = {"BL-P001": "X1 Carbon", "BL-P002": "X1", "C13": "X1E", "C11": "P1P", "C12": "P1S",
-          "N1": "A1 mini", "N2S": "A1", "O1D": "H2D", "O1S": "H2S", "N7": "P2S"}
+          "N1": "A1 mini", "N2S": "A1", "O1D": "H2D", "O1S": "H2S", "N7": "P2S", "N6": "X2D"}
 
 
 class Descobridor(threading.Thread):
